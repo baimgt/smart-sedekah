@@ -24,8 +24,9 @@ function runStep(label, command, extraEnv = {}) {
   }
 }
 
-// Bersihkan cache build admin sebelumnya agar mode output: 'export' + basePath '/admin' bersih
+// Bersihkan cache build sebelumnya agar mode unified & static export selalu bersih
 for (const dir of [
+  path.join(rootDir, 'apps', 'web', '.next'),
   path.join(rootDir, 'apps', 'admin', '.next'),
   path.join(rootDir, 'apps', 'admin', 'out'),
 ]) {
@@ -36,13 +37,16 @@ const unifiedApiUrl = process.env.NEXT_PUBLIC_API_URL || '/v1';
 
 runStep('1/4 Build @smart-sedekah/shared', 'npm run build:shared');
 runStep('2/4 Build @smart-sedekah/api', 'npm run build:api');
+// Next.js `next build` WAJIB berjalan dengan NODE_ENV=production agar prerender /404 & /_error tidak gagal
 runStep('3/4 Build @smart-sedekah/web (API -> /v1)', 'npm run build:web', {
+  NODE_ENV: 'production',
   NEXT_PUBLIC_API_URL: unifiedApiUrl,
 });
 runStep(
   '4/4 Build @smart-sedekah/admin (basePath=/admin, static export)',
   'npm run build:admin',
   {
+    NODE_ENV: 'production',
     UNIFIED_DEPLOY: 'true',
     NEXT_PUBLIC_API_URL: unifiedApiUrl,
   },
