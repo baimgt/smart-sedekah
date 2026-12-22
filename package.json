@@ -1,0 +1,45 @@
+{
+  "name": "smart-sedekah-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Smart Sedekah MVP Monorepo — NestJS API, Next.js User Web, Next.js Admin Web, React Native Expo Mobile, dan Shared Contracts",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@smart-sedekah/api",
+    "dev:web": "npm run dev --workspace=@smart-sedekah/web",
+    "dev:admin": "npm run dev --workspace=@smart-sedekah/admin",
+    "dev:mobile": "npm run start --workspace=@smart-sedekah/mobile",
+    "build:shared": "npm run build --workspace=@smart-sedekah/shared",
+    "build:api": "npm run build --workspace=@smart-sedekah/api",
+    "build:web": "npm run build --workspace=@smart-sedekah/web",
+    "build:admin": "npm run build --workspace=@smart-sedekah/admin",
+    "build": "npm run build:shared && npm run build:api && npm run build:web && npm run build:admin",
+    "build:unified": "node scripts/build-unified.mjs",
+    "start:unified": "node apps/api/dist/unified.js",
+    "typecheck": "npm run typecheck --workspace=@smart-sedekah/shared && npm run typecheck --workspace=@smart-sedekah/api && npm run typecheck --workspace=@smart-sedekah/web && npm run typecheck --workspace=@smart-sedekah/admin && npm run typecheck --workspace=@smart-sedekah/mobile",
+    "test:shared": "npm run test --workspace=@smart-sedekah/shared",
+    "test:api": "npm run test --workspace=@smart-sedekah/api",
+    "test:e2e": "npm run test:e2e --workspace=@smart-sedekah/api",
+    "test": "npm run test:shared && npm run test:api && npm run test:e2e",
+    "openapi:export": "npm run openapi:export --workspace=@smart-sedekah/api",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "expo": "~53.0.27",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "react-native": "0.79.6"
+  },
+  "overrides": {
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  }
+}

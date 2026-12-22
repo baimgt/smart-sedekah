@@ -1,0 +1,102 @@
+# Render.com Blueprint — Smart Sedekah Unified (Web + Admin + API dalam 1 Service)
+# Domain target: https://si.ibrahimabdullah.biz.id
+#   - Web Publik  : https://si.ibrahimabdullah.biz.id/
+#   - Admin Portal: https://si.ibrahimabdullah.biz.id/admin/masuk
+#   - REST API v1 : https://si.ibrahimabdullah.biz.id/v1/health
+
+services:
+  - type: web
+    name: smart-sedekah
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build:unified
+    startCommand: npm run start:unified
+    healthCheckPath: /v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: NODE_ENV
+        value: production
+      - key: USE_MEMORY_MONGO
+        value: "false"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SEED_DEV_STAFF
+        value: "false"
+      - key: WEB_ORIGIN
+        value: https://si.ibrahimabdullah.biz.id
+      - key: ADMIN_ORIGIN
+        value: https://si.ibrahimabdullah.biz.id
+      - key: NEXT_PUBLIC_API_URL
+        value: /v1
+
+      # Rahasia JWT & CSRF otomatis dibuat aman oleh Render
+      - key: JWT_USER_SECRET
+        generateValue: true
+      - key: JWT_STAFF_SECRET
+        generateValue: true
+      - key: JWT_MFA_CHALLENGE_SECRET
+        generateValue: true
+      - key: CSRF_SECRET
+        generateValue: true
+
+      # Isi manual di Render Dashboard (wajib tepat 64 karakter hex)
+      - key: MFA_ENCRYPTION_KEY
+        sync: false
+      - key: STORAGE_ENCRYPTION_KEY
+        sync: false
+
+      # MongoDB Atlas (pastikan Network Access mengizinkan 0.0.0.0/0)
+      - key: MONGODB_URI
+        sync: false
+
+      # Bootstrap akun Admin pertama (opsional; otomatis dibuat jika belum ada di DB)
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        value: baimgt24@gmail.com
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+      - key: BOOTSTRAP_ADMIN_NAME
+        value: Baim (Admin)
+      - key: BOOTSTRAP_ADMIN_MFA_SECRET
+        sync: false
+
+      # Email OTP via Resend
+      - key: MAIL_DRIVER
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        value: Smart Sedekah <onboarding@resend.dev>
+
+      # Google OAuth
+      - key: GOOGLE_AUTH_DRIVER
+        value: google
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: NEXT_PUBLIC_GOOGLE_CLIENT_ID
+        sync: false
+
+      # Cloudinary (Foto Publik Kampanye)
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: smart-sedekah
+
+      # Pembayaran QRIS Merchant
+      - key: PAYMENT_PROVIDER
+        value: shopeepay_gateway
+      - key: QRIS_STATIC
+        sync: false
+      - key: QRIS_UNIQUE_CODE_ENABLED
+        value: "true"
+      - key: SHOPEEPAY_GATEWAY_URL
+        sync: false
+      - key: SHOPEEPAY_GATEWAY_API_KEY
+        sync: false
+      - key: SHOPEEPAY_TOKEN
+        sync: false

@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds
+dist/
+build/
+.next/
+out/
+.expo/
+*.tsbuildinfo
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Logs & coverage
+logs/
+*.log
+npm-debug.log*
+coverage/
+.nyc_output/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# MongoDB Memory Server cache, local persistent dev DB & private object storage
+.cache/
+.mongo-dev-data/
+.storage/
+.storage-test/
+
+# External self-hosted gateway clone (separate repo)
+shoppepay-api-gateway/

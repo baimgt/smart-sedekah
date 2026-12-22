@@ -1,0 +1,3005 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Pemeriksaan kesehatan sintetis API, MongoDB, provider pembayaran, dan status penghentian pesanan (PRD 7.1)",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/v1/notifications": {
+      "get": {
+        "operationId": "NotificationsController_listMyNotifications",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Daftar notifikasi dalam aplikasi milik pengguna",
+        "tags": [
+          "U07 - Notifikasi Dalam Aplikasi"
+        ]
+      }
+    },
+    "/v1/notifications/{id}/read": {
+      "post": {
+        "operationId": "NotificationsController_markRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Tandai satu notifikasi sebagai sudah dibaca",
+        "tags": [
+          "U07 - Notifikasi Dalam Aplikasi"
+        ]
+      }
+    },
+    "/v1/notifications/read-all": {
+      "post": {
+        "operationId": "NotificationsController_markAllRead",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Tandai seluruh notifikasi pengguna sebagai sudah dibaca",
+        "tags": [
+          "U07 - Notifikasi Dalam Aplikasi"
+        ]
+      }
+    },
+    "/v1/auth/providers": {
+      "get": {
+        "operationId": "AuthController_getProviders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Informasi metode autentikasi publik (Google Sign-In & verifikasi OTP email Resend)",
+        "tags": [
+          "U01 - Akun Pengguna (OTP Resend & Google OAuth)"
+        ]
+      }
+    },
+    "/v1/auth/csrf-token": {
+      "get": {
+        "operationId": "AuthController_getCsrfToken",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Menerbitkan token CSRF untuk klien web",
+        "tags": [
+          "U01 - Akun Pengguna (OTP Resend & Google OAuth)"
+        ]
+      }
+    },
+    "/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Daftar akun donatur & penggalang baru dan kirim kode OTP 6 digit via Resend (U01)",
+        "tags": [
+          "U01 - Akun Pengguna (OTP Resend & Google OAuth)"
+        ]
+      }
+    },
+    "/v1/auth/google": {
+      "post": {
+        "operationId": "AuthController_googleAuth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Daftar atau masuk menggunakan akun Google (ID Token Google Identity Services)",
+        "tags": [
+          "U01 - Akun Pengguna (OTP Resend & Google OAuth)"
+        ]
+      }
+    },
+    "/v1/auth/verify-email": {
+      "post": {
+        "operationId": "AuthController_verifyEmail",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Verifikasi alamat email menggunakan kode OTP 6 digit dari Resend (atau token tautan)",
+        "tags": [
+          "U01 - Akun Pengguna (OTP Resend & Google OAuth)"
+        ]
+      }
+    },
+    "/v1/auth/resend-verification": {
+      "post": {
+        "operationId": "AuthController_resendVerification",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Kirim ulang kode OTP verifikasi 6 digit melalui Resend untuk akun belum terverifikasi",
+        "tags": [
+          "U01 - Akun Pengguna (OTP Resend & Google OAuth)"
+        ]
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Masuk akun pengguna (cookie HttpOnly + token mobile)",
+        "tags": [
+          "U01 - Akun Pengguna (OTP Resend & Google OAuth)"
+        ]
+      }
+    },
+    "/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Segarkan sesi pengguna dengan rotasi refresh token",
+        "tags": [
+          "U01 - Akun Pengguna (OTP Resend & Google OAuth)"
+        ]
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Keluar akun dan cabut refresh token aktif",
+        "tags": [
+          "U01 - Akun Pengguna (OTP Resend & Google OAuth)"
+        ]
+      }
+    },
+    "/v1/auth/forgot-password": {
+      "post": {
+        "operationId": "AuthController_forgotPassword",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Minta tautan atur ulang kata sandi (respons identik untuk semua alamat, berlaku 15 menit)",
+        "tags": [
+          "U01 - Akun Pengguna (OTP Resend & Google OAuth)"
+        ]
+      }
+    },
+    "/v1/auth/reset-password": {
+      "post": {
+        "operationId": "AuthController_resetPassword",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Atur ulang kata sandi dengan token sekali pakai 15 menit dan cabut seluruh sesi lama",
+        "tags": [
+          "U01 - Akun Pengguna (OTP Resend & Google OAuth)"
+        ]
+      }
+    },
+    "/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Ambil profil pengguna aktif saat ini",
+        "tags": [
+          "U01 - Akun Pengguna (OTP Resend & Google OAuth)"
+        ]
+      }
+    },
+    "/v1/documents/upload-url": {
+      "post": {
+        "operationId": "DocumentsController_requestUploadUrl",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Terbitkan tautan unggah 1 objek berumur 5 menit terikat ke draf milik pemohon",
+        "tags": [
+          "U06 - Dokumen Verifikasi Privat & Foto Publik"
+        ]
+      }
+    },
+    "/v1/documents/{id}/upload": {
+      "put": {
+        "operationId": "DocumentsController_uploadBinary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Unggah biner berkas (maks 5 MB, cek magic bytes/PDF lock, karantina, scan malware, enkripsi privat)",
+        "tags": [
+          "U06 - Dokumen Verifikasi Privat & Foto Publik"
+        ]
+      }
+    },
+    "/v1/documents/{id}": {
+      "delete": {
+        "operationId": "DocumentsController_detachDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Lepas berkas dari versi draf yang belum terkunci",
+        "tags": [
+          "U06 - Dokumen Verifikasi Privat & Foto Publik"
+        ]
+      }
+    },
+    "/v1/documents/{id}/owner-photo": {
+      "get": {
+        "operationId": "DocumentsController_getOwnerDraftPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Pratinjau foto publik milik draf pemohon sebelum disetujui",
+        "tags": [
+          "U06 - Dokumen Verifikasi Privat & Foto Publik"
+        ]
+      }
+    },
+    "/v1/public/media/{path}": {
+      "get": {
+        "operationId": "PublicMediaController_serveApprovedPublicMedia",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Sajikan turunan foto publik kampanye yang telah disetujui Admin (tidak pernah mengakses penyimpanan privat)",
+        "tags": [
+          "Media Publik (Hanya Turunan Disetujui)"
+        ]
+      }
+    },
+    "/v1/campaigns": {
+      "get": {
+        "operationId": "CampaignsController_listPublic",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Katalog kampanye publik (hanya versi ACTIVE dalam periode sah, tanpa dokumen privat)",
+        "tags": [
+          "U06 & U07 - Pengajuan, Pelacakan & Katalog Publik Kampanye"
+        ]
+      },
+      "post": {
+        "operationId": "CampaignsController_createDraft",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Mulai draf kampanye baru (wajib email terverifikasi)",
+        "tags": [
+          "U06 & U07 - Pengajuan, Pelacakan & Katalog Publik Kampanye"
+        ]
+      }
+    },
+    "/v1/campaigns/mine": {
+      "get": {
+        "operationId": "CampaignsController_listMine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Daftar seluruh kampanye milik penggalang yang masuk",
+        "tags": [
+          "U06 & U07 - Pengajuan, Pelacakan & Katalog Publik Kampanye"
+        ]
+      }
+    },
+    "/v1/campaigns/mine/{id}": {
+      "get": {
+        "operationId": "CampaignsController_getMineDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Detail kampanye milik penggalang beserta status berkas, riwayat versi, dan catatan publik (tanpa catatan internal)",
+        "tags": [
+          "U06 & U07 - Pengajuan, Pelacakan & Katalog Publik Kampanye"
+        ]
+      }
+    },
+    "/v1/campaigns/mine/{id}/preview": {
+      "get": {
+        "operationId": "CampaignsController_getMinePreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Pratinjau tampilan publik dari draf kampanye sebelum dikirim",
+        "tags": [
+          "U06 & U07 - Pengajuan, Pelacakan & Katalog Publik Kampanye"
+        ]
+      }
+    },
+    "/v1/campaigns/{id}": {
+      "patch": {
+        "operationId": "CampaignsController_updateDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Simpan otomatis draf kampanye lintas perangkat",
+        "tags": [
+          "U06 & U07 - Pengajuan, Pelacakan & Katalog Publik Kampanye"
+        ]
+      }
+    },
+    "/v1/campaigns/{id}/submit": {
+      "post": {
+        "operationId": "CampaignsController_submitCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Kunci versi lengkap dan kirim kampanye untuk verifikasi (cek anggaran == target & 4 berkas wajib CLEAN)",
+        "tags": [
+          "U06 & U07 - Pengajuan, Pelacakan & Katalog Publik Kampanye"
+        ]
+      }
+    },
+    "/v1/campaigns/{id}/revisions": {
+      "post": {
+        "operationId": "CampaignsController_startRevision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Buat versi revisi baru (vN+1) untuk status Perlu Revisi atau perubahan material kampanye Aktif",
+        "tags": [
+          "U06 & U07 - Pengajuan, Pelacakan & Katalog Publik Kampanye"
+        ]
+      }
+    },
+    "/v1/campaigns/{idOrSlug}": {
+      "get": {
+        "operationId": "CampaignsController_getPublic",
+        "parameters": [
+          {
+            "name": "idOrSlug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Detail kampanye publik (404 untuk draf/belum aktif; bebas dokumen privat)",
+        "tags": [
+          "U06 & U07 - Pengajuan, Pelacakan & Katalog Publik Kampanye"
+        ]
+      }
+    },
+    "/v1/donations": {
+      "post": {
+        "operationId": "DonationsController_createDonation",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Kunci idempotensi unik per maksud pembayaran untuk mencegah pesanan ganda (409 jika payload berbeda)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Buat pesanan donasi idempoten & terbitkan kode QRIS dinamis Merchant (U03/U04)",
+        "tags": [
+          "U03, U04 & U05 - Donasi QRIS Merchant & Riwayat Bukti"
+        ]
+      }
+    },
+    "/v1/donations/mine": {
+      "get": {
+        "operationId": "DonationsController_listMine",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Daftar riwayat transaksi donasi pribadi dengan filter status (U05)",
+        "tags": [
+          "U03, U04 & U05 - Donasi QRIS Merchant & Riwayat Bukti"
+        ]
+      }
+    },
+    "/v1/donations/campaign/{campaignId}/messages": {
+      "get": {
+        "operationId": "DonationsController_listCampaignMessages",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Daftar doa/pesan donatur untuk pemilik kampanye (menyembunyikan nama/kontak jika anonim termasuk di respons API)",
+        "tags": [
+          "U03, U04 & U05 - Donasi QRIS Merchant & Riwayat Bukti"
+        ]
+      }
+    },
+    "/v1/donations/{id}": {
+      "get": {
+        "operationId": "DonationsController_getOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Detail transaksi donasi pribadi (hanya melayani pemilik)",
+        "tags": [
+          "U03, U04 & U05 - Donasi QRIS Merchant & Riwayat Bukti"
+        ]
+      }
+    },
+    "/v1/donations/{id}/check-status": {
+      "post": {
+        "operationId": "DonationsController_checkStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Periksa status mutasi QRIS dari server gateway tanpa membuat order baru (U04)",
+        "tags": [
+          "U03, U04 & U05 - Donasi QRIS Merchant & Riwayat Bukti"
+        ]
+      }
+    },
+    "/v1/donations/{id}/qris.svg": {
+      "get": {
+        "operationId": "DonationsController_getQrisSvg",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Gambar QR Code dinamis (SVG) untuk pesanan QRIS Merchant (hanya melayani pemilik)",
+        "tags": [
+          "U03, U04 & U05 - Donasi QRIS Merchant & Riwayat Bukti"
+        ]
+      }
+    },
+    "/v1/donations/{id}/receipt": {
+      "get": {
+        "operationId": "DonationsController_getReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Data bukti donasi resmi (hanya pemilik & setelah settlement terverifikasi)",
+        "tags": [
+          "U03, U04 & U05 - Donasi QRIS Merchant & Riwayat Bukti"
+        ]
+      }
+    },
+    "/v1/donations/{id}/receipt.pdf": {
+      "get": {
+        "operationId": "DonationsController_downloadReceiptPdf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Unduh bukti donasi resmi berformat PDF (hanya pemilik & setelah settlement)",
+        "tags": [
+          "U03, U04 & U05 - Donasi QRIS Merchant & Riwayat Bukti"
+        ]
+      }
+    },
+    "/v1/webhooks/midtrans": {
+      "post": {
+        "operationId": "WebhooksController_handleMidtrans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Terima notifikasi HTTPS Midtrans, validasi signature_key SHA-512, simpan tahan lama, dan verifikasi via GET Status",
+        "tags": [
+          "Webhook Pembayaran Midtrans"
+        ]
+      }
+    },
+    "/v1/admin/auth/login": {
+      "post": {
+        "operationId": "AdminAuthController_login",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Login staf tahap 1 (mengeluarkan tantangan MFA)",
+        "tags": [
+          "A05 - Autentikasi Staf & MFA"
+        ]
+      }
+    },
+    "/v1/admin/auth/mfa/verify": {
+      "post": {
+        "operationId": "AdminAuthController_verifyMfa",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Login staf tahap 2 (verifikasi kode TOTP 6 digit)",
+        "tags": [
+          "A05 - Autentikasi Staf & MFA"
+        ]
+      }
+    },
+    "/v1/admin/auth/logout": {
+      "post": {
+        "operationId": "AdminAuthController_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Keluar sesi administratif staf",
+        "tags": [
+          "A05 - Autentikasi Staf & MFA"
+        ]
+      }
+    },
+    "/v1/admin/auth/me": {
+      "get": {
+        "operationId": "AdminAuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Profil staf aktif dan matriks izin peran",
+        "tags": [
+          "A05 - Autentikasi Staf & MFA"
+        ]
+      }
+    },
+    "/v1/admin/users": {
+      "get": {
+        "operationId": "AdminUsersController_searchUsers",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Cari akun donatur/penggalang berdasarkan ID, email, atau nama",
+        "tags": [
+          "A05 - Pengguna, Peran Staf & Audit"
+        ]
+      }
+    },
+    "/v1/admin/users/{id}": {
+      "get": {
+        "operationId": "AdminUsersController_getUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Lihat detail akun pengguna berdasarkan ID",
+        "tags": [
+          "A05 - Pengguna, Peran Staf & Audit"
+        ]
+      }
+    },
+    "/v1/admin/users/{id}/suspend": {
+      "post": {
+        "operationId": "AdminUsersController_suspendUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Tangguhkan akun pengguna dengan alasan wajib & cabut sesi",
+        "tags": [
+          "A05 - Pengguna, Peran Staf & Audit"
+        ]
+      }
+    },
+    "/v1/admin/users/{id}/restore": {
+      "post": {
+        "operationId": "AdminUsersController_restoreUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Pulihkan akun pengguna dengan alasan tercatat",
+        "tags": [
+          "A05 - Pengguna, Peran Staf & Audit"
+        ]
+      }
+    },
+    "/v1/admin/users/{id}/revoke-sessions": {
+      "post": {
+        "operationId": "AdminUsersController_revokeUserSessions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Cabut seluruh sesi aktif pengguna",
+        "tags": [
+          "A05 - Pengguna, Peran Staf & Audit"
+        ]
+      }
+    },
+    "/v1/admin/staff": {
+      "get": {
+        "operationId": "AdminUsersController_listStaff",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Daftar akun staf operasional & perannya",
+        "tags": [
+          "A05 - Pengguna, Peran Staf & Audit"
+        ]
+      }
+    },
+    "/v1/admin/staff/role-requests": {
+      "get": {
+        "operationId": "AdminUsersController_listRoleRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Daftar permintaan perubahan peran staf (dual-Admin)",
+        "tags": [
+          "A05 - Pengguna, Peran Staf & Audit"
+        ]
+      }
+    },
+    "/v1/admin/staff/{id}/role-requests": {
+      "post": {
+        "operationId": "AdminUsersController_createRoleRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Ajukan perubahan peran staf (dilarang mengubah peran sendiri; menunggu Admin kedua)",
+        "tags": [
+          "A05 - Pengguna, Peran Staf & Audit"
+        ]
+      }
+    },
+    "/v1/admin/staff/role-requests/{requestId}/decide": {
+      "post": {
+        "operationId": "AdminUsersController_decideRoleRequest",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Setujui atau tolak permintaan perubahan peran oleh Admin kedua yang berbeda (otomatis cabut sesi lama target)",
+        "tags": [
+          "A05 - Pengguna, Peran Staf & Audit"
+        ]
+      }
+    },
+    "/v1/admin/staff/{id}/revoke-sessions": {
+      "post": {
+        "operationId": "AdminUsersController_revokeStaffSessions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Cabut sesi staf secara langsung",
+        "tags": [
+          "A05 - Pengguna, Peran Staf & Audit"
+        ]
+      }
+    },
+    "/v1/admin/audit-logs": {
+      "get": {
+        "operationId": "AdminUsersController_queryAuditLogs",
+        "parameters": [
+          {
+            "name": "actorId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resourceType",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resourceId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Telusuri riwayat audit & percobaan akses yang ditolak",
+        "tags": [
+          "A05 - Pengguna, Peran Staf & Audit"
+        ]
+      }
+    },
+    "/v1/admin/campaigns/queue": {
+      "get": {
+        "operationId": "AdminCampaignsController_listQueue",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assignedVerifierId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unassigned",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minAgeHours",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxAgeHours",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Antrean verifikasi kampanye (filter status, kategori, umur pengajuan, petugas, dan pencarian ID)",
+        "tags": [
+          "A01 & A02 - Antrean Verifikasi, Pratinjau Privat & Keputusan Publikasi"
+        ]
+      }
+    },
+    "/v1/admin/campaigns/{id}": {
+      "get": {
+        "operationId": "AdminCampaignsController_getCampaignDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Detail kampanye operasional lengkap dengan seluruh versi, dokumen, dan catatan publik/internal",
+        "tags": [
+          "A01 & A02 - Antrean Verifikasi, Pratinjau Privat & Keputusan Publikasi"
+        ]
+      }
+    },
+    "/v1/admin/campaigns/{id}/claim": {
+      "post": {
+        "operationId": "AdminCampaignsController_claimTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Ambil tugas verifikasi kampanye (Verifikator)",
+        "tags": [
+          "A01 & A02 - Antrean Verifikasi, Pratinjau Privat & Keputusan Publikasi"
+        ]
+      }
+    },
+    "/v1/admin/documents/{id}/preview-token": {
+      "post": {
+        "operationId": "AdminCampaignsController_issuePreviewToken",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Terbitkan token pratinjau dokumen privat berumur maksimal 60 detik (tercatat di audit_logs)",
+        "tags": [
+          "A01 & A02 - Antrean Verifikasi, Pratinjau Privat & Keputusan Publikasi"
+        ]
+      }
+    },
+    "/v1/admin/documents/{id}/preview": {
+      "get": {
+        "operationId": "AdminCampaignsController_renderPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Pratinjau dokumen privat ber-watermark dengan Cache-Control: private, no-store",
+        "tags": [
+          "A01 & A02 - Antrean Verifikasi, Pratinjau Privat & Keputusan Publikasi"
+        ]
+      }
+    },
+    "/v1/admin/campaigns/{id}/recommendation": {
+      "post": {
+        "operationId": "AdminCampaignsController_submitRecommendation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Catat pemeriksaan per berkas, konfirmasi penerbit surat, dan rekomendasi Verifikator (A01)",
+        "tags": [
+          "A01 & A02 - Antrean Verifikasi, Pratinjau Privat & Keputusan Publikasi"
+        ]
+      }
+    },
+    "/v1/admin/campaigns/{id}/decision": {
+      "post": {
+        "operationId": "AdminCampaignsController_decideCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Keputusan publikasi Admin (setujui/minta revisi/tolak) dengan kontrol versi optimistik 409 (A02)",
+        "tags": [
+          "A01 & A02 - Antrean Verifikasi, Pratinjau Privat & Keputusan Publikasi"
+        ]
+      }
+    },
+    "/v1/admin/transactions": {
+      "get": {
+        "operationId": "AdminTransactionsController_listTransactions",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "method",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "discrepancyOnly",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Pantau daftar transaksi donasi, cari orderId/transactionId, saring metode, status, dan kasus selisih (A03)",
+        "tags": [
+          "A03 - Transaksi, Rekonsiliasi & Buku Transaksi (Keuangan)"
+        ]
+      }
+    },
+    "/v1/admin/transactions/stream": {
+      "get": {
+        "operationId": "AdminTransactionsController_streamUpdates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Aliran Server-Sent Events (SSE) pembaruan transaksi real-time untuk dasbor Keuangan",
+        "tags": [
+          "A03 - Transaksi, Rekonsiliasi & Buku Transaksi (Keuangan)"
+        ]
+      }
+    },
+    "/v1/admin/transactions/ledger": {
+      "get": {
+        "operationId": "AdminTransactionsController_listLedger",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Telusuri buku transaksi (ledger_entries) per kampanye atau sourceKey",
+        "tags": [
+          "A03 - Transaksi, Rekonsiliasi & Buku Transaksi (Keuangan)"
+        ]
+      }
+    },
+    "/v1/admin/transactions/{id}": {
+      "get": {
+        "operationId": "AdminTransactionsController_getOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Detail transaksi operasional untuk staf Keuangan",
+        "tags": [
+          "A03 - Transaksi, Rekonsiliasi & Buku Transaksi (Keuangan)"
+        ]
+      }
+    },
+    "/v1/admin/transactions/{id}/recheck": {
+      "post": {
+        "operationId": "AdminTransactionsController_recheck",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Jalankan pemeriksaan ulang status resmi Midtrans (GET Status) untuk transaksi ini",
+        "tags": [
+          "A03 - Transaksi, Rekonsiliasi & Buku Transaksi (Keuangan)"
+        ]
+      }
+    },
+    "/v1/admin/transactions/{id}/resolve-discrepancy": {
+      "post": {
+        "operationId": "AdminTransactionsController_resolveDiscrepancy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Catat tindak lanjut kasus selisih pembayaran (tanpa menambah saldo palsu)",
+        "tags": [
+          "A03 - Transaksi, Rekonsiliasi & Buku Transaksi (Keuangan)"
+        ]
+      }
+    },
+    "/v1/admin/transactions/{id}/confirm-qris": {
+      "post": {
+        "operationId": "AdminTransactionsController_confirmManualQris",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Konfirmasi mutasi QRIS Merchant secara manual oleh Keuangan (fallback jika token gateway kedaluwarsa)",
+        "tags": [
+          "A03 - Transaksi, Rekonsiliasi & Buku Transaksi (Keuangan)"
+        ]
+      }
+    },
+    "/v1/admin/payouts/balances": {
+      "get": {
+        "operationId": "AdminPayoutsController_listBalances",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Ringkasan saldo terkumpul, cocok rekonsiliasi, pengembalian, biaya, tersalurkan, ditahan, dan tersedia per kampanye",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/admin/payouts/campaigns/{campaignId}/balance": {
+      "get": {
+        "operationId": "AdminPayoutsController_getCampaignBalance",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Rincian perhitungan saldo tersedia satu kampanye",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/admin/payouts": {
+      "get": {
+        "operationId": "AdminPayoutsController_listPayouts",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Daftar permintaan pencairan (khusus Keuangan)",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      },
+      "post": {
+        "operationId": "AdminPayoutsController_createPayout",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Buat permintaan pencairan dan tahan saldo secara atomik (khusus FINANCE_MAKER)",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/admin/payouts/{id}": {
+      "get": {
+        "operationId": "AdminPayoutsController_getPayout",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Detail satu permintaan pencairan",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/admin/payouts/{id}/verify-destination": {
+      "post": {
+        "operationId": "AdminPayoutsController_verifyDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Catat hasil verifikasi rekening & mandat penerima sebelum persetujuan",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/admin/payouts/{id}/destination": {
+      "patch": {
+        "operationId": "AdminPayoutsController_updateDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Ubah rekening tujuan pencairan (otomatis membatalkan persetujuan lama & memicu verifikasi ulang)",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/admin/payouts/{id}/approve": {
+      "post": {
+        "operationId": "AdminPayoutsController_approvePayout",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Setujui pencairan oleh FINANCE_APPROVER berbeda dari pembuat permintaan",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/admin/payouts/{id}/reject": {
+      "post": {
+        "operationId": "AdminPayoutsController_rejectPayout",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Tolak pencairan & lepas reservasi saldo atomik (RELEASE_HOLD)",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/admin/payouts/{id}/proof": {
+      "post": {
+        "operationId": "AdminPayoutsController_uploadProof",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Unggah bukti transfer bank privat terenkripsi (PDF/JPEG/PNG maks 5 MB)",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      },
+      "get": {
+        "operationId": "AdminPayoutsController_previewProof",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Pratinjau bukti transfer bank ber-watermark dengan Cache-Control: private, no-store",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/admin/payouts/{id}/record-transfer": {
+      "post": {
+        "operationId": "AdminPayoutsController_recordTransfer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Catat pelaksanaan transfer bank dengan referensi bank unik & bukti terverifikasi",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/admin/payouts/{id}/confirm": {
+      "post": {
+        "operationId": "AdminPayoutsController_confirmBank",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Konfirmasi hasil mutasi bank: PAID (debit final), FAILED (lepas reservasi), atau UNCERTAIN (tahan reservasi)",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/admin/reconciliation": {
+      "get": {
+        "operationId": "AdminPayoutsController_listReconciliations",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Riwayat pelaksanaan rekonsiliasi harian",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/admin/reconciliation/run": {
+      "post": {
+        "operationId": "AdminPayoutsController_runReconciliation",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Jalankan rekonsiliasi harian buku internal vs laporan Midtrans & mutasi bank",
+        "tags": [
+          "A04 - Pencairan Manual Dual-Control & Rekonsiliasi Harian"
+        ]
+      }
+    },
+    "/v1/campaigns/{idOrSlug}/transparency": {
+      "get": {
+        "operationId": "PublicReportsController_getTransparency",
+        "parameters": [
+          {
+            "name": "idOrSlug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lihat dana tersalurkan dan pembaruan penggunaan dana publik yang telah disetujui (bebas nomor rekening & bukti privat)",
+        "tags": [
+          "U08 & A02a - Transparansi, Laporan Penggunaan & Laporan Penyalahgunaan"
+        ]
+      }
+    },
+    "/v1/campaigns/{idOrSlug}/abuse-reports": {
+      "post": {
+        "operationId": "PublicReportsController_submitAbuseReport",
+        "parameters": [
+          {
+            "name": "idOrSlug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Laporkan dugaan penyalahgunaan kampanye; pelapor menerima ID kasus unik (A02a)",
+        "tags": [
+          "U08 & A02a - Transparansi, Laporan Penggunaan & Laporan Penyalahgunaan"
+        ]
+      }
+    },
+    "/v1/campaigns/{id}/usage-reports": {
+      "post": {
+        "operationId": "PublicReportsController_createUsageReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Penggalang membuat laporan penggunaan dana (U08)",
+        "tags": [
+          "U08 & A02a - Transparansi, Laporan Penggunaan & Laporan Penyalahgunaan"
+        ]
+      }
+    },
+    "/v1/campaigns/mine/{id}/usage-reports": {
+      "get": {
+        "operationId": "PublicReportsController_listOwnerUsageReports",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Daftar laporan penggunaan dana milik pemilik kampanye",
+        "tags": [
+          "U08 & A02a - Transparansi, Laporan Penggunaan & Laporan Penyalahgunaan"
+        ]
+      }
+    },
+    "/v1/usage-reports/{reportId}/proof": {
+      "post": {
+        "operationId": "PublicReportsController_uploadUsageProof",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Unggah bukti privat atau foto publik tersamarkan untuk laporan penggunaan dana (maks 5 MB)",
+        "tags": [
+          "U08 & A02a - Transparansi, Laporan Penggunaan & Laporan Penyalahgunaan"
+        ]
+      }
+    },
+    "/v1/usage-reports/{reportId}/submit": {
+      "post": {
+        "operationId": "PublicReportsController_submitUsageReport",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "user-bearer": []
+          }
+        ],
+        "summary": "Kirim laporan penggunaan dana untuk tinjauan Admin (mewajibkan minimal 1 bukti privat CLEAN)",
+        "tags": [
+          "U08 & A02a - Transparansi, Laporan Penggunaan & Laporan Penyalahgunaan"
+        ]
+      }
+    },
+    "/v1/admin/abuse-reports": {
+      "get": {
+        "operationId": "AdminReportsController_listAbuseReports",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Daftar laporan dugaan penyalahgunaan (A02a)",
+        "tags": [
+          "A02a & A06 - Kasus Penyalahgunaan, Jeda Kampanye, Tinjauan Laporan & Grafik"
+        ]
+      }
+    },
+    "/v1/admin/abuse-reports/{id}/update": {
+      "post": {
+        "operationId": "AdminReportsController_updateAbuseReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Perbarui status dan tindak lanjut kasus penyalahgunaan",
+        "tags": [
+          "A02a & A06 - Kasus Penyalahgunaan, Jeda Kampanye, Tinjauan Laporan & Grafik"
+        ]
+      }
+    },
+    "/v1/admin/campaigns/{id}/pause": {
+      "post": {
+        "operationId": "AdminReportsController_pauseCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Jeda kampanye aktif (hentikan donasi baru & pencairan, simpan alasan, beri tahu penggalang)",
+        "tags": [
+          "A02a & A06 - Kasus Penyalahgunaan, Jeda Kampanye, Tinjauan Laporan & Grafik"
+        ]
+      }
+    },
+    "/v1/admin/campaigns/{id}/resume": {
+      "post": {
+        "operationId": "AdminReportsController_resumeCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Pulihkan kampanye yang dijeda melalui keputusan tercatat",
+        "tags": [
+          "A02a & A06 - Kasus Penyalahgunaan, Jeda Kampanye, Tinjauan Laporan & Grafik"
+        ]
+      }
+    },
+    "/v1/admin/usage-reports": {
+      "get": {
+        "operationId": "AdminReportsController_listUsageReports",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Daftar laporan penggunaan dana untuk tinjauan publik (A06/U08)",
+        "tags": [
+          "A02a & A06 - Kasus Penyalahgunaan, Jeda Kampanye, Tinjauan Laporan & Grafik"
+        ]
+      }
+    },
+    "/v1/admin/usage-reports/{id}/proofs/{docId}": {
+      "get": {
+        "operationId": "AdminReportsController_previewUsageProof",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "docId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Pratinjau bukti privat laporan penggunaan dana ber-watermark (Admin)",
+        "tags": [
+          "A02a & A06 - Kasus Penyalahgunaan, Jeda Kampanye, Tinjauan Laporan & Grafik"
+        ]
+      }
+    },
+    "/v1/admin/usage-reports/{id}/review": {
+      "post": {
+        "operationId": "AdminReportsController_reviewUsageReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Setujui (cek total <= dana tersalurkan & terbitkan ringkasan publik saja) atau tolak laporan penggunaan",
+        "tags": [
+          "A02a & A06 - Kasus Penyalahgunaan, Jeda Kampanye, Tinjauan Laporan & Grafik"
+        ]
+      }
+    },
+    "/v1/admin/reports/summary": {
+      "get": {
+        "operationId": "AdminReportsController_getSummary",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Ringkasan kartu & grafik harian (filter tanggal & kategori; nol jika tidak ada transaksi)",
+        "tags": [
+          "A02a & A06 - Kasus Penyalahgunaan, Jeda Kampanye, Tinjauan Laporan & Grafik"
+        ]
+      }
+    },
+    "/v1/admin/reports/breakdown": {
+      "get": {
+        "operationId": "AdminReportsController_getBreakdown",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Uraian per transaksi untuk mencocokkan kartu & grafik A06",
+        "tags": [
+          "A02a & A06 - Kasus Penyalahgunaan, Jeda Kampanye, Tinjauan Laporan & Grafik"
+        ]
+      }
+    },
+    "/v1/analytics/events": {
+      "post": {
+        "operationId": "SystemController_recordClientEvent",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "summary": "Catat peristiwa analitik klien non-PII (campaign_view, donate_start, checkout_open); menolak event uang/server",
+        "tags": [
+          "Sprint 5 - Kill Switch, Analitik Non-PII, KPI & Kesiapan Pilot"
+        ]
+      }
+    },
+    "/v1/admin/system/controls": {
+      "get": {
+        "operationId": "SystemController_getControls",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Status tombol penghentian terpisah untuk pesanan, publikasi, dan pencairan (webhook tetap berjalan)",
+        "tags": [
+          "Sprint 5 - Kill Switch, Analitik Non-PII, KPI & Kesiapan Pilot"
+        ]
+      },
+      "put": {
+        "operationId": "SystemController_updateControl",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Aktifkan atau nonaktifkan kill switch terpisah (wajib alasan; tercatat di audit_logs)",
+        "tags": [
+          "Sprint 5 - Kill Switch, Analitik Non-PII, KPI & Kesiapan Pilot"
+        ]
+      }
+    },
+    "/v1/admin/system/readiness": {
+      "get": {
+        "operationId": "SystemController_getReadiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Daftar 4 keputusan wajib PRD 7.1 sebelum menerima dana publik",
+        "tags": [
+          "Sprint 5 - Kill Switch, Analitik Non-PII, KPI & Kesiapan Pilot"
+        ]
+      }
+    },
+    "/v1/admin/system/readiness/{key}": {
+      "put": {
+        "operationId": "SystemController_updateReadiness",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Catat status & bukti keputusan wajib PRD 7.1 (LEGAL_PUB, PRIVACY_PDP, FINANCE_MERCHANT, OPS_QA_DRILLS)",
+        "tags": [
+          "Sprint 5 - Kill Switch, Analitik Non-PII, KPI & Kesiapan Pilot"
+        ]
+      }
+    },
+    "/v1/admin/analytics/kpis": {
+      "get": {
+        "operationId": "SystemController_getKpis",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Laporan 6 KPI PRD Bagian 8 beserta ukuran sampel dan rincian platform",
+        "tags": [
+          "Sprint 5 - Kill Switch, Analitik Non-PII, KPI & Kesiapan Pilot"
+        ]
+      }
+    },
+    "/v1/admin/system/sync-pending-orders": {
+      "post": {
+        "operationId": "SystemController_syncPendingOrders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "staff-bearer": []
+          }
+        ],
+        "summary": "Sinkronisasi berkala pesanan tertunda (PENDING) ke status resmi Midtrans (PRD 7.1: tiap 5 menit)",
+        "tags": [
+          "Sprint 5 - Kill Switch, Analitik Non-PII, KPI & Kesiapan Pilot"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Smart Sedekah API",
+    "description": "Kontrak API v1 Smart Sedekah (Sprint 1–5 MVP Lengkap: U01–U08, A01–A06, Midtrans, Dual-Control Payouts, Transparansi, Kill Switch, Analitik Non-PII & Kesiapan Pilot PRD 7.1)",
+    "version": "1.4.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "user-bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      },
+      "staff-bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {}
+  }
+}

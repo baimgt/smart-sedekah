@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Smart Sedekah",
+    "slug": "smart-sedekah",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "smartsedekah",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "id.smartsedekah.app"
+    },
+    "android": {
+      "package": "id.smartsedekah.app"
+    },
+    "plugins": ["expo-secure-store"]
+  }
+}
