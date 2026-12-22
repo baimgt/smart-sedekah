@@ -1,4 +1,4 @@
-# Smart Sedekah — MVP Monorepo (Sprint 1 – Sprint 5)
+# Smart Sedekah — MVP Monorepo 
 
 Platform penggalangan dana dan sedekah transparan berbasis TypeScript monorepo sesuai [PRD v1.0](docs/PRD.md).
 
