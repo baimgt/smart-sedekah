@@ -1,4 +1,6 @@
 :root {
+  --font-sans: 'Plus Jakarta Sans';
+  --font-mono: 'JetBrains Mono';
   --color-primary: #0b6e4f;
   --color-primary-hover: #08553d;
   --color-primary-deep: #064e3b;

@@ -1,4 +1,6 @@
 :root {
+  --font-sans: 'Plus Jakarta Sans';
+  --font-mono: 'JetBrains Mono';
   --sidebar-bg: #070d19;
   --sidebar-elevated: #0f1a2e;
   --sidebar-border: rgba(255, 255, 255, 0.1);
