@@ -34,6 +34,16 @@ export class CsrfGuard implements CanActivate {
       return true;
     }
 
+    // Aplikasi mobile native (React Native / OkHttp) mengirim X-Client-Platform: mobile
+    // tanpa header Origin browser (tidak dapat dipalsukan dari form/CSRF lintas situs).
+    // Melindungi alur login/daftar/OTP mobile bila OkHttp masih menyimpan cookie lama.
+    const isNativeMobile =
+      req.header('x-client-platform')?.trim().toLowerCase() === 'mobile' &&
+      !req.header('origin');
+    if (isNativeMobile) {
+      return true;
+    }
+
     const cookies = (req.cookies || {}) as Record<string, string | undefined>;
     const hasSessionCookie = Boolean(
       cookies[USER_ACCESS_COOKIE] ||

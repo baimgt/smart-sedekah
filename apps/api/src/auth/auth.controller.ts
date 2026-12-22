@@ -98,7 +98,9 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.googleAuth(body, req.requestId);
-    if (!this.isMobileClient(req)) {
+    if (this.isMobileClient(req)) {
+      this.clearUserCookies(res);
+    } else {
       this.setUserCookies(res, result.accessToken!, result.refreshToken!);
     }
     return result;
@@ -117,7 +119,9 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.verifyEmail(body, req.requestId);
-    if (result.accessToken && result.refreshToken && !this.isMobileClient(req)) {
+    if (this.isMobileClient(req)) {
+      this.clearUserCookies(res);
+    } else if (result.accessToken && result.refreshToken) {
       this.setUserCookies(res, result.accessToken, result.refreshToken);
     }
     return result;
@@ -150,7 +154,9 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.login(body, req.requestId);
-    if (!this.isMobileClient(req)) {
+    if (this.isMobileClient(req)) {
+      this.clearUserCookies(res);
+    } else {
       this.setUserCookies(res, result.accessToken!, result.refreshToken!);
     }
     return result;
@@ -169,7 +175,9 @@ export class AuthController {
     const cookies = (req.cookies || {}) as Record<string, string | undefined>;
     const rawRefresh = body?.refreshToken || cookies[USER_REFRESH_COOKIE];
     const result = await this.authService.refresh(rawRefresh, req.requestId);
-    if (!this.isMobileClient(req)) {
+    if (this.isMobileClient(req)) {
+      this.clearUserCookies(res);
+    } else {
       this.setUserCookies(res, result.accessToken!, result.refreshToken!);
     }
     return result;
