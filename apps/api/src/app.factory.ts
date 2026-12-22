@@ -86,9 +86,15 @@ export function configureNestApp(
       'Authorization',
       'X-CSRF-Token',
       'X-Request-Id',
+      'X-Client-Platform',
       'Idempotency-Key',
     ],
-    exposedHeaders: ['X-Request-Id', 'X-Watermark-Text', 'Content-Type'],
+    exposedHeaders: [
+      'X-Request-Id',
+      'X-Server-Time',
+      'X-Watermark-Text',
+      'Content-Type',
+    ],
   });
 
   const swaggerConfig = new DocumentBuilder()

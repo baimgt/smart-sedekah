@@ -27,6 +27,7 @@ export class RequestIdMiddleware implements NestMiddleware {
       incoming && incoming.length <= 128 ? incoming : crypto.randomUUID();
     req.requestId = requestId;
     res.setHeader('X-Request-Id', requestId);
+    res.setHeader('X-Server-Time', new Date().toISOString());
     next();
   }
 }

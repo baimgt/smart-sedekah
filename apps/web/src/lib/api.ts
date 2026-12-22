@@ -54,6 +54,21 @@ const API_ORIGIN = API_BASE === '/v1' ? '' : API_BASE.replace(/\/v1\/?$/, '');
 const INTENT_STORAGE_KEY = 'smart_sedekah_donation_intent';
 
 let cachedCsrfToken: string | null = null;
+let serverClockOffsetMs = 0;
+
+function syncServerClock(res: Response): void {
+  const headerVal =
+    res.headers.get('x-server-time') || res.headers.get('date');
+  if (!headerVal) return;
+  const serverMs = Date.parse(headerVal);
+  if (Number.isFinite(serverMs)) {
+    serverClockOffsetMs = serverMs - Date.now();
+  }
+}
+
+export function getServerAdjustedNowMs(): number {
+  return Date.now() + serverClockOffsetMs;
+}
 
 export function resolveApiAssetUrl(relativePath: string): string {
   if (!relativePath) return '';
@@ -103,6 +118,7 @@ async function apiRequest<T>(
     headers,
     credentials: 'include',
   });
+  syncServerClock(res);
 
   const data = (await res.json().catch(() => ({}))) as T | ApiErrorResponse;
   if (!res.ok) {

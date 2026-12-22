@@ -98,7 +98,9 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.googleAuth(body, req.requestId);
-    this.setUserCookies(res, result.accessToken!, result.refreshToken!);
+    if (!this.isMobileClient(req)) {
+      this.setUserCookies(res, result.accessToken!, result.refreshToken!);
+    }
     return result;
   }
 
@@ -115,7 +117,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.verifyEmail(body, req.requestId);
-    if (result.accessToken && result.refreshToken) {
+    if (result.accessToken && result.refreshToken && !this.isMobileClient(req)) {
       this.setUserCookies(res, result.accessToken, result.refreshToken);
     }
     return result;
@@ -148,7 +150,9 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.login(body, req.requestId);
-    this.setUserCookies(res, result.accessToken!, result.refreshToken!);
+    if (!this.isMobileClient(req)) {
+      this.setUserCookies(res, result.accessToken!, result.refreshToken!);
+    }
     return result;
   }
 
@@ -165,7 +169,9 @@ export class AuthController {
     const cookies = (req.cookies || {}) as Record<string, string | undefined>;
     const rawRefresh = body?.refreshToken || cookies[USER_REFRESH_COOKIE];
     const result = await this.authService.refresh(rawRefresh, req.requestId);
-    this.setUserCookies(res, result.accessToken!, result.refreshToken!);
+    if (!this.isMobileClient(req)) {
+      this.setUserCookies(res, result.accessToken!, result.refreshToken!);
+    }
     return result;
   }
 
@@ -225,6 +231,10 @@ export class AuthController {
   @ApiOperation({ summary: 'Ambil profil pengguna aktif saat ini' })
   me(@Req() req: RequestWithMeta) {
     return this.authService.getProfile(req.userPrincipal!.id);
+  }
+
+  private isMobileClient(req: RequestWithMeta): boolean {
+    return req.header('x-client-platform')?.trim().toLowerCase() === 'mobile';
   }
 
   private setUserCookies(

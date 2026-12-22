@@ -7,7 +7,11 @@ import {
   formatIdrDisplay,
   type DonationDetailDto,
 } from '@smart-sedekah/shared';
-import { ApiClientError, donationApi } from '@/lib/api';
+import {
+  ApiClientError,
+  donationApi,
+  getServerAdjustedNowMs,
+} from '@/lib/api';
 import {
   CheckCircleIcon,
   ShieldCheckIcon,
@@ -41,7 +45,7 @@ export default function QrisMerchantCheckoutPage() {
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState(() => getServerAdjustedNowMs());
   const [lastCheckedLabel, setLastCheckedLabel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const checkingRef = useRef(false);
@@ -50,6 +54,7 @@ export default function QrisMerchantCheckoutPage() {
     try {
       const data = await donationApi.getOne(donationId);
       setDonation(data);
+      setNowMs(getServerAdjustedNowMs());
       if (data.status === 'SETTLEMENT') {
         router.replace(`/donasi/${donationId}`);
       }
@@ -68,9 +73,9 @@ export default function QrisMerchantCheckoutPage() {
     void loadDonation();
   }, [loadDonation]);
 
-  // Timer hitung mundur tiap detik
+  // Timer hitung mundur tiap detik (disinkronkan ke jam UTC server agar aman dari selisih jam perangkat)
   useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    const id = setInterval(() => setNowMs(getServerAdjustedNowMs()), 1000);
     return () => clearInterval(id);
   }, []);
 
@@ -85,6 +90,7 @@ export default function QrisMerchantCheckoutPage() {
       try {
         const fresh = await donationApi.checkStatus(donationId);
         setDonation(fresh);
+        setNowMs(getServerAdjustedNowMs());
         setError(null);
         setLastCheckedLabel(new Date().toLocaleTimeString('id-ID'));
         if (fresh.status === 'SETTLEMENT') {

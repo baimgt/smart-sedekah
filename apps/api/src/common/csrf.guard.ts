@@ -26,6 +26,14 @@ export class CsrfGuard implements CanActivate {
       return true;
     }
 
+    // Permintaan berbasis Bearer token (mobile / API) kebal terhadap CSRF berbasis cookie
+    // karena browser tidak dapat menyisipkan header Authorization lintas situs.
+    // Guard autentikasi juga memprioritaskan Authorization: Bearer di atas cookie sesi.
+    const authHeader = req.header('authorization');
+    if (authHeader && authHeader.startsWith('Bearer ') && authHeader.slice(7).trim()) {
+      return true;
+    }
+
     const cookies = (req.cookies || {}) as Record<string, string | undefined>;
     const hasSessionCookie = Boolean(
       cookies[USER_ACCESS_COOKIE] ||

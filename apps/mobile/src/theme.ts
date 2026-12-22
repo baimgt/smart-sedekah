@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 export const MOBILE_API_BASE = (
-  process.env.EXPO_PUBLIC_API_URL?.trim() || 'http://localhost:4000/v1'
+  process.env.EXPO_PUBLIC_API_URL?.trim() || 'https://si.ibrahimabdullah.biz.id/v1'
 ).replace(/\/$/, '');
 
 export const MOBILE_API_ORIGIN = MOBILE_API_BASE.replace(/\/v1\/?$/, '');
