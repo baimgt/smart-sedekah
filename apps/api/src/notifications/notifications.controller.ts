@@ -51,6 +51,7 @@ export class NotificationsController {
       title: doc.title,
       message: doc.message,
       campaignId: doc.campaignId ? String(doc.campaignId) : null,
+      donationId: doc.donationId ? String(doc.donationId) : null,
       campaignVersion: doc.campaignVersion ?? null,
       readAt: doc.readAt ? new Date(doc.readAt).toISOString() : null,
       createdAt: new Date(doc.createdAt).toISOString(),

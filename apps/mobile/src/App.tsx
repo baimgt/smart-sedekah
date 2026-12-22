@@ -603,6 +603,7 @@ export default function App() {
             <MyCampaignsTab
               user={user}
               onOpenAuth={(mode) => setAuthScreen(mode)}
+              onOpenDonationHistory={() => switchTab('account')}
             />
           )}
 

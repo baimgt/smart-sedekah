@@ -25,6 +25,9 @@ export class Notification {
   @Prop({ type: Types.ObjectId, ref: 'Campaign', default: null })
   campaignId: Types.ObjectId | null;
 
+  @Prop({ type: Types.ObjectId, ref: 'Donation', default: null })
+  donationId: Types.ObjectId | null;
+
   @Prop({ type: Number, default: null })
   campaignVersion: number | null;
 

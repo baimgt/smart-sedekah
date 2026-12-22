@@ -327,14 +327,21 @@ export default function KampanyeSayaPage() {
                   </span>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  {n.campaignId && (
+                  {n.type.startsWith('DONATION_') ? (
+                    <Link
+                      href={n.donationId ? `/donasi/${n.donationId}` : '/riwayat'}
+                      className="btn btn-secondary"
+                    >
+                      {n.donationId ? 'Lihat Bukti' : 'Lihat Riwayat'}
+                    </Link>
+                  ) : n.campaignId ? (
                     <Link
                       href={`/kampanye-saya/${n.campaignId}`}
                       className="btn btn-secondary"
                     >
                       Buka
                     </Link>
-                  )}
+                  ) : null}
                   {!n.readAt && (
                     <button
                       type="button"

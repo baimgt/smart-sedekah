@@ -32,11 +32,13 @@ import { LiquidGlassButton } from './LiquidGlassButton';
 interface MyCampaignsTabProps {
   user: UserProfileDto | null;
   onOpenAuth: (mode: AuthScreenMode) => void;
+  onOpenDonationHistory?: () => void;
 }
 
 export function MyCampaignsTab({
   user,
   onOpenAuth,
+  onOpenDonationHistory,
 }: MyCampaignsTabProps) {
   const [campaigns, setCampaigns] = useState<CampaignSummaryDto[]>([]);
   const [notifications, setNotifications] = useState<NotificationDto[]>([]);
@@ -642,7 +644,9 @@ export function MyCampaignsTab({
                 if (!n.readAt) {
                   await mobileCampaignApi.markNotificationRead(n.id).catch(() => undefined);
                 }
-                if (n.campaignId) {
+                if (n.type.startsWith('DONATION_')) {
+                  onOpenDonationHistory?.();
+                } else if (n.campaignId) {
                   await openCampaign(n.campaignId);
                 }
               }}

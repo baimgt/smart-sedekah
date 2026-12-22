@@ -121,6 +121,7 @@ export class OutboxProcessorService {
         campaignId: payload.campaignId
           ? new Types.ObjectId(payload.campaignId)
           : null,
+        donationId: null,
         campaignVersion: payload.campaignVersion ?? null,
         readAt: null,
       });
@@ -147,6 +148,9 @@ export class OutboxProcessorService {
         message: safeMessage,
         campaignId: payload.campaignId
           ? new Types.ObjectId(payload.campaignId)
+          : null,
+        donationId: payload.donationId && Types.ObjectId.isValid(payload.donationId)
+          ? new Types.ObjectId(payload.donationId)
           : null,
         campaignVersion: null,
         readAt: null,

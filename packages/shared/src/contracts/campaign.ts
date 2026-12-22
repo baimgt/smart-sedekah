@@ -240,6 +240,7 @@ export interface NotificationDto {
   title: string;
   message: string;
   campaignId: string | null;
+  donationId?: string | null;
   campaignVersion: number | null;
   readAt: string | null;
   createdAt: string;
