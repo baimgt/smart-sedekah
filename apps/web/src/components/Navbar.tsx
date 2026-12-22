@@ -59,7 +59,7 @@ export function Navbar() {
         <div className="header-inner">
           <Link href="/" className="brand">
             <span className="brand-mark" aria-hidden="true">
-              <BrandLogoIcon size={20} />
+              <BrandLogoIcon size={38} />
             </span>
             <span>
               Smart Sedekah

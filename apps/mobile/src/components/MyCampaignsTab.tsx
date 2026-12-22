@@ -25,15 +25,18 @@ import {
   type UserProfileDto,
 } from '@smart-sedekah/shared';
 import { mobileCampaignApi } from '../lib/campaign-api';
+import { mobileTheme } from '../theme';
+import type { AuthScreenMode } from './AuthScreen';
+import { LiquidGlassButton } from './LiquidGlassButton';
 
 interface MyCampaignsTabProps {
   user: UserProfileDto | null;
-  onRequireLogin: () => void;
+  onOpenAuth: (mode: AuthScreenMode) => void;
 }
 
 export function MyCampaignsTab({
   user,
-  onRequireLogin,
+  onOpenAuth,
 }: MyCampaignsTabProps) {
   const [campaigns, setCampaigns] = useState<CampaignSummaryDto[]>([]);
   const [notifications, setNotifications] = useState<NotificationDto[]>([]);
@@ -250,17 +253,26 @@ export function MyCampaignsTab({
   if (!user) {
     return (
       <View style={styles.card}>
-        <Text style={styles.heading}>Kampanye Saya (U06 &amp; U07)</Text>
+        <Text style={styles.heading}>Kampanye Saya</Text>
         <Text style={styles.body}>
-          Masuk terlebih dahulu untuk membuat draf lintas perangkat, mengunggah 4 berkas wajib, dan memantau revisi.
+          Masuk atau daftar terlebih dahulu untuk membuat draf lintas perangkat,
+          mengunggah 4 berkas wajib, dan memantau verifikasi kampanye Anda.
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          style={styles.buttonPrimary}
-          onPress={onRequireLogin}
-        >
-          <Text style={styles.buttonPrimaryText}>Masuk ke Akun</Text>
-        </Pressable>
+        <View style={{ gap: 10 }}>
+          <LiquidGlassButton
+            title="Masuk ke Akun"
+            variant="primary"
+            leftIcon="log-in-outline"
+            rightIcon="arrow-forward"
+            onPress={() => onOpenAuth('login')}
+          />
+          <LiquidGlassButton
+            title="Daftar Akun Baru"
+            variant="glass"
+            leftIcon="person-add-outline"
+            onPress={() => onOpenAuth('register')}
+          />
+        </View>
       </View>
     );
   }
@@ -297,7 +309,7 @@ export function MyCampaignsTab({
 
         {latestDecisionLog && (
           <View style={styles.warningBox}>
-            <Text style={styles.label}>Catatan Keputusan / Revisi (U07):</Text>
+            <Text style={styles.label}>Catatan Keputusan / Revisi:</Text>
             {latestDecisionLog.publicNote && (
               <Text style={styles.body}>{latestDecisionLog.publicNote}</Text>
             )}
@@ -575,7 +587,7 @@ export function MyCampaignsTab({
   return (
     <View style={{ gap: 14 }}>
       <View style={styles.card}>
-        <Text style={styles.heading}>Kampanye Saya (U06 &amp; U07)</Text>
+        <Text style={styles.heading}>Kampanye Saya</Text>
         {!user.emailVerified && (
           <Text style={styles.feedback}>
             Verifikasi email Anda terlebih dahulu sebelum membuat kampanye.
@@ -583,14 +595,14 @@ export function MyCampaignsTab({
         )}
         {feedback && <Text style={styles.feedback}>{feedback}</Text>}
 
-        <Pressable
-          accessibilityRole="button"
-          style={styles.buttonPrimary}
-          disabled={!user.emailVerified || busy}
+        <LiquidGlassButton
+          title="Buat Kampanye Baru"
+          variant="primary"
+          leftIcon="add-circle-outline"
+          disabled={!user.emailVerified}
+          loading={busy}
           onPress={handleCreateDraft}
-        >
-          <Text style={styles.buttonPrimaryText}>+ Buat Kampanye Baru</Text>
-        </Pressable>
+        />
 
         {campaigns.length === 0 ? (
           <Text style={[styles.body, { marginTop: 12 }]}>
@@ -647,34 +659,35 @@ export function MyCampaignsTab({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: designTokens.colors.surface,
-    borderRadius: designTokens.radius.lg,
-    borderWidth: 1,
-    borderColor: designTokens.colors.border,
-    padding: 16,
+    backgroundColor: mobileTheme.surface,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: mobileTheme.glassBorder,
+    padding: 18,
+    ...mobileTheme.cardShadow,
   },
   heading: {
     fontSize: 18,
-    fontWeight: '700',
-    color: designTokens.colors.textPrimary,
-    marginBottom: 6,
+    fontWeight: '800',
+    color: mobileTheme.text,
+    marginBottom: 8,
   },
   body: {
-    fontSize: 14,
-    color: designTokens.colors.textSecondary,
+    fontSize: 13.5,
+    color: mobileTheme.textSecondary,
     marginBottom: 10,
     lineHeight: 20,
   },
   meta: {
     fontSize: 12,
-    color: designTokens.colors.textSecondary,
+    color: mobileTheme.textMuted,
     marginBottom: 6,
   },
   label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: designTokens.colors.textPrimary,
-    marginBottom: 4,
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: mobileTheme.text,
+    marginBottom: 5,
   },
   row: {
     flexDirection: 'row',
@@ -683,78 +696,81 @@ const styles = StyleSheet.create({
     marginVertical: 10,
   },
   chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: designTokens.colors.border,
-    backgroundColor: designTokens.colors.surface,
+    borderWidth: 1.5,
+    borderColor: mobileTheme.border,
+    backgroundColor: '#ffffff',
   },
   chipActive: {
-    backgroundColor: designTokens.colors.primary,
-    borderColor: designTokens.colors.primary,
+    backgroundColor: mobileTheme.primary,
+    borderColor: mobileTheme.primary,
   },
   chipText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: designTokens.colors.textPrimary,
+    fontWeight: '700',
+    color: mobileTheme.text,
   },
   chipTextActive: {
-    color: designTokens.colors.textInverse,
+    color: '#ffffff',
   },
   input: {
-    borderWidth: 1,
-    borderColor: designTokens.colors.borderStrong,
-    borderRadius: designTokens.radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    borderWidth: 1.5,
+    borderColor: mobileTheme.borderStrong,
+    borderRadius: 13,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
     fontSize: 14,
     marginBottom: 10,
-    backgroundColor: designTokens.colors.surface,
-    color: designTokens.colors.textPrimary,
+    backgroundColor: '#ffffff',
+    color: mobileTheme.text,
   },
   docBox: {
     borderWidth: 1,
-    borderColor: designTokens.colors.border,
-    borderRadius: designTokens.radius.md,
-    padding: 12,
+    borderColor: mobileTheme.border,
+    borderRadius: 14,
+    padding: 13,
     marginTop: 10,
+    backgroundColor: '#f8fafc',
   },
   warningBox: {
-    backgroundColor: designTokens.colors.warningBg,
-    borderRadius: designTokens.radius.md,
-    padding: 12,
+    backgroundColor: mobileTheme.warningBg,
+    borderRadius: 14,
+    padding: 13,
     marginVertical: 8,
   },
   feedback: {
-    backgroundColor: designTokens.colors.infoBg,
-    color: designTokens.colors.infoText,
-    padding: 10,
-    borderRadius: 8,
+    backgroundColor: mobileTheme.infoBg,
+    color: mobileTheme.infoText,
+    padding: 11,
+    borderRadius: 12,
     marginVertical: 8,
     fontSize: 13,
+    fontWeight: '600',
   },
   buttonPrimary: {
-    backgroundColor: designTokens.colors.primary,
-    paddingVertical: 12,
-    borderRadius: designTokens.radius.md,
+    backgroundColor: mobileTheme.primary,
+    paddingVertical: 13,
+    borderRadius: 14,
     alignItems: 'center',
   },
   buttonPrimaryText: {
-    color: designTokens.colors.textInverse,
-    fontWeight: '700',
+    color: '#ffffff',
+    fontWeight: '800',
     fontSize: 14,
   },
   buttonSecondary: {
-    borderWidth: 1,
-    borderColor: designTokens.colors.border,
-    paddingVertical: 10,
-    borderRadius: designTokens.radius.md,
+    borderWidth: 1.5,
+    borderColor: mobileTheme.borderStrong,
+    backgroundColor: '#ffffff',
+    paddingVertical: 11,
+    borderRadius: 14,
     alignItems: 'center',
   },
   buttonSecondaryText: {
-    color: designTokens.colors.textPrimary,
-    fontWeight: '600',
+    color: mobileTheme.text,
+    fontWeight: '700',
     fontSize: 13,
   },
 });

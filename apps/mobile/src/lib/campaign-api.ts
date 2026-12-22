@@ -20,11 +20,10 @@ import type {
   UpdateCampaignDraftInput,
 } from '@smart-sedekah/shared';
 import { getAccessToken } from './secure-session';
+import { MOBILE_API_BASE, MOBILE_API_ORIGIN } from '../theme';
 
-const API_BASE =
-  process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:4000/v1';
-
-const API_ORIGIN = API_BASE.replace(/\/v1\/?$/, '');
+const API_BASE = MOBILE_API_BASE;
+const API_ORIGIN = MOBILE_API_ORIGIN;
 
 async function authedRequest<T>(
   path: string,

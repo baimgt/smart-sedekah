@@ -6,12 +6,22 @@
     "orientation": "portrait",
     "scheme": "smartsedekah",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#016559"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "id.smartsedekah.app"
     },
     "android": {
-      "package": "id.smartsedekah.app"
+      "package": "id.smartsedekah.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#016559"
+      }
     },
     "plugins": ["expo-secure-store"]
   }

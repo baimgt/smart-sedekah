@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BrandLogoIcon } from '@/components/Icons';
 import { Navbar } from '@/components/Navbar';
 import './globals.css';
 
@@ -37,7 +38,10 @@ export default function RootLayout({
           <footer className="site-footer">
             <div className="footer-inner">
               <div>
-                <div className="footer-brand">Smart Sedekah</div>
+                <div className="footer-brand">
+                  <BrandLogoIcon size={28} />
+                  <span>Smart Sedekah</span>
+                </div>
                 <p className="footer-note">
                   Platform filantropi digital dengan verifikasi berkas berlapis,
                   buku transaksi teraudit, dan pelindungan privasi sesuai UU PDP.

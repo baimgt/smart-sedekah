@@ -9,6 +9,7 @@ import {
 import { campaignApi, resolveApiAssetUrl } from '@/lib/api';
 import {
   ArrowRightIcon,
+  BrandLogoIcon,
   LockIcon,
   ReceiptIcon,
   ShieldCheckIcon,
@@ -185,7 +186,7 @@ export default function HomePage() {
                     />
                   ) : (
                     <div className="campaign-cover-placeholder">
-                      <ShieldCheckIcon size={32} />
+                      <BrandLogoIcon size={64} />
                       <span>Kampanye Terverifikasi</span>
                     </div>
                   )}

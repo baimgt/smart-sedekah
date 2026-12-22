@@ -426,8 +426,8 @@ export default function CampaignEditorTrackingPage() {
           <section className="card" style={{ borderColor: '#f59e0b' }}>
             <h2 style={{ marginTop: 0, fontSize: '1.15rem' }}>
               {detail.status === 'REJECTED'
-                ? 'Alasan Penolakan & Kanal Keberatan (U07)'
-                : 'Catatan Revisi Per Kolom & Berkas (U07)'}
+                ? 'Alasan Penolakan & Kanal Keberatan'
+                : 'Catatan Revisi Per Kolom & Berkas'}
             </h2>
             {latestRevisionLog.publicNote && (
               <p style={{ marginTop: 4 }}>
@@ -1370,7 +1370,7 @@ export default function CampaignEditorTrackingPage() {
       {/* RIWAYAT VERSI & LINIMASA KEPUTUSAN (U07) */}
       <section className="card">
         <h2 style={{ marginTop: 0, fontSize: '1.15rem' }}>
-          Linimasa Status &amp; Riwayat Versi (U07)
+          Linimasa Status &amp; Riwayat Versi
         </h2>
 
         <h3 style={{ fontSize: '1rem' }}>Riwayat Versi</h3>

@@ -130,7 +130,7 @@ export function OwnerUsageReportsPanel({
   return (
     <section className="card">
       <h2 style={{ marginTop: 0, fontSize: '1.2rem' }}>
-        Laporan Penggunaan Dana (U08)
+        Laporan Penggunaan Dana
       </h2>
       <p className="muted" style={{ marginTop: 0, fontSize: '0.9rem' }}>
         Dana tersalurkan saat ini: <strong>{formatIdrDisplay(paidOutIdr)}</strong>.

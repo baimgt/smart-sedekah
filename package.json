@@ -23,6 +23,7 @@
     "build": "npm run build:shared && npm run build:api && npm run build:web && npm run build:admin",
     "build:unified": "node scripts/build-unified.mjs",
     "start:unified": "node apps/api/dist/unified.js",
+    "seed:render": "node scripts/seed-render.mjs",
     "typecheck": "npm run typecheck --workspace=@smart-sedekah/shared && npm run typecheck --workspace=@smart-sedekah/api && npm run typecheck --workspace=@smart-sedekah/web && npm run typecheck --workspace=@smart-sedekah/admin && npm run typecheck --workspace=@smart-sedekah/mobile",
     "test:shared": "npm run test --workspace=@smart-sedekah/shared",
     "test:api": "npm run test --workspace=@smart-sedekah/api",
@@ -40,6 +41,7 @@
   },
   "overrides": {
     "react": "19.0.0",
-    "react-dom": "19.0.0"
+    "react-dom": "19.0.0",
+    "react-native": "0.79.6"
   }
 }

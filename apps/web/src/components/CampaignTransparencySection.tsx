@@ -82,7 +82,7 @@ export function CampaignTransparencySection({ slug }: { slug: string }) {
           }}
         >
           <h2 id="transparansi-heading" style={{ margin: 0, fontSize: '1.25rem' }}>
-            Transparansi Penyaluran &amp; Laporan Penggunaan Dana (U08)
+            Transparansi Penyaluran &amp; Laporan Penggunaan Dana
           </h2>
           <button
             type="button"

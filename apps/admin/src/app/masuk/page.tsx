@@ -59,7 +59,7 @@ export default function AdminLoginPage() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 26 }}>
               <span className="sidebar-brand-mark" aria-hidden="true">
-                <AdminBrandIcon size={21} />
+                <AdminBrandIcon size={40} />
               </span>
               <div>
                 <span className="sidebar-brand-title" style={{ fontSize: '1.1rem' }}>

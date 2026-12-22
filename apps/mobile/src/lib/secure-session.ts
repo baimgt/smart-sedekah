@@ -7,11 +7,12 @@ import type {
   VerifyEmailResponseDto,
 } from '@smart-sedekah/shared';
 
+import { MOBILE_API_BASE } from '../theme';
+
 const ACCESS_KEY = 'smart_sedekah_access_token';
 const REFRESH_KEY = 'smart_sedekah_refresh_token';
 
-const API_BASE =
-  process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:4000/v1';
+const API_BASE = MOBILE_API_BASE;
 
 export async function saveMobileTokens(
   accessToken: string,

@@ -1,16 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
+  Image,
   Linking,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import {
   CAMPAIGN_CATEGORIES,
   IDR_QUICK_AMOUNTS,
-  designTokens,
   formatIdrDisplay,
   type CampaignPublicDto,
   type CampaignTransparencyDto,
@@ -18,12 +21,30 @@ import {
   type UserProfileDto,
 } from '@smart-sedekah/shared';
 import { mobileCampaignApi } from '../lib/campaign-api';
+import { mobileTheme, resolveMobileAssetUrl } from '../theme';
+import type { AuthScreenMode } from './AuthScreen';
+import { LiquidGlassButton, SpringPressable } from './LiquidGlassButton';
+
+const BRAND_LOGO = require('../../assets/logo.png');
 
 interface ExploreDonateTabProps {
   user: UserProfileDto | null;
-  onRequireLogin: () => void;
+  initialSelected?: CampaignPublicDto | null;
+  initialDonation?: DonationDetailDto | null;
+  onClearInitial?: () => void;
+  onOpenAuth: (mode: AuthScreenMode) => void;
   onOpenHistory: () => void;
 }
+
+const SUPPORTED_WALLETS = [
+  'ShopeePay',
+  'GoPay',
+  'OVO',
+  'DANA',
+  'BCA',
+  'BRI',
+  'SeaBank',
+];
 
 function makeIdemKey(): string {
   return `ss-mob-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -31,35 +52,68 @@ function makeIdemKey(): string {
 
 export function ExploreDonateTab({
   user,
-  onRequireLogin,
+  initialSelected,
+  initialDonation,
+  onClearInitial,
+  onOpenAuth,
   onOpenHistory,
 }: ExploreDonateTabProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [campaigns, setCampaigns] = useState<CampaignPublicDto[]>([]);
-  const [selected, setSelected] = useState<CampaignPublicDto | null>(null);
+  const [loadingList, setLoadingList] = useState(true);
+  const [selected, setSelected] = useState<CampaignPublicDto | null>(
+    initialSelected ?? null,
+  );
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [storyExpanded, setStoryExpanded] = useState(false);
   const [transparency, setTransparency] =
     useState<CampaignTransparencyDto | null>(null);
   const [abuseSummary, setAbuseSummary] = useState('');
   const [showAbuseForm, setShowAbuseForm] = useState(false);
   const [activeDonation, setActiveDonation] =
-    useState<DonationDetailDto | null>(null);
+    useState<DonationDetailDto | null>(initialDonation ?? null);
 
-  // U03 form state
-  const [amountStr, setAmountStr] = useState('25000');
-  const [anonymous, setAnonymous] = useState(true);
+  // U03 form state (bebas mulai Rp1, default Rp1.000)
+  const [amountStr, setAmountStr] = useState('1000');
+  const [anonymous, setAnonymous] = useState(false);
   const [message, setMessage] = useState('');
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'danger' | 'info';
+    text: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [lastCheckedLabel, setLastCheckedLabel] = useState<string | null>(null);
 
   const idemKeyRef = useRef<string>(makeIdemKey());
+  const checkingRef = useRef(false);
+
+  useEffect(() => {
+    if (initialSelected) {
+      setSelected(initialSelected);
+      setActivePhotoIndex(0);
+      setActiveDonation(null);
+      setFeedback(null);
+      idemKeyRef.current = makeIdemKey();
+    }
+  }, [initialSelected]);
+
+  useEffect(() => {
+    if (initialDonation) {
+      setActiveDonation(initialDonation);
+      setFeedback(null);
+    }
+  }, [initialDonation]);
 
   const loadCampaigns = useCallback(async () => {
+    setLoadingList(true);
     try {
       const res = await mobileCampaignApi.listPublic({ q: query, category });
       setCampaigns(res.items);
     } catch {
       setCampaigns([]);
+    } finally {
+      setLoadingList(false);
     }
   }, [query, category]);
 
@@ -69,6 +123,8 @@ export function ExploreDonateTab({
 
   useEffect(() => {
     if (selected) {
+      setActivePhotoIndex(0);
+      setStoryExpanded(false);
       mobileCampaignApi
         .getTransparency(selected.slug)
         .then((t) => setTransparency(t))
@@ -79,10 +135,68 @@ export function ExploreDonateTab({
     }
   }, [selected]);
 
+  const handleCheckStatus = useCallback(
+    async (silent = false) => {
+      if (!activeDonation || checkingRef.current) return;
+      checkingRef.current = true;
+      if (!silent) {
+        setBusy(true);
+        setFeedback(null);
+      }
+      try {
+        const fresh = await mobileCampaignApi.checkDonationStatus(
+          activeDonation.id,
+        );
+        setActiveDonation(fresh);
+        setLastCheckedLabel(new Date().toLocaleTimeString('id-ID'));
+        if (fresh.status === 'SETTLEMENT') {
+          setFeedback({
+            type: 'success',
+            text: `Alhamdulillah! Pembayaran terkonfirmasi LUNAS${fresh.receiptNumber ? ` (Bukti: ${fresh.receiptNumber})` : ''}.`,
+          });
+        } else if (!silent) {
+          setFeedback({
+            type: 'info',
+            text: 'Mutasi belum masuk. Selesaikan pembayaran QRIS lalu coba lagi.',
+          });
+        }
+      } catch (err) {
+        if (!silent) {
+          setFeedback({
+            type: 'danger',
+            text:
+              err instanceof Error ? err.message : 'Gagal memeriksa status',
+          });
+        }
+      } finally {
+        checkingRef.current = false;
+        if (!silent) setBusy(false);
+      }
+    },
+    [activeDonation],
+  );
+
+  // Auto-poll 10 detik saat halaman QRIS aktif & masih PENDING
+  const activeDonationStatus = activeDonation?.status;
+  useEffect(() => {
+    if (activeDonationStatus !== 'PENDING') return;
+    const poll = setInterval(() => {
+      void handleCheckStatus(true);
+    }, 10_000);
+    return () => clearInterval(poll);
+  }, [activeDonationStatus, handleCheckStatus]);
+
   const handleCreateOrder = async () => {
     if (!selected) return;
     if (!user) {
-      onRequireLogin();
+      onOpenAuth('login');
+      return;
+    }
+    if (!/^[1-9][0-9]*$/.test(amountStr.trim())) {
+      setFeedback({
+        type: 'danger',
+        text: 'Masukkan nominal rupiah bulat mulai Rp1 (contoh: 1000).',
+      });
       return;
     }
     setBusy(true);
@@ -91,442 +205,1391 @@ export function ExploreDonateTab({
       const donation = await mobileCampaignApi.createDonation(
         {
           campaignId: selected.id,
-          amountIdr: amountStr,
+          amountIdr: amountStr.trim(),
           anonymous,
           message: message.trim() || undefined,
         },
         idemKeyRef.current,
       );
       setActiveDonation(donation);
-      if (donation.checkoutUrl) {
-        await Linking.openURL(donation.checkoutUrl).catch(() => undefined);
-      }
     } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : 'Gagal membuat pesanan donasi',
-      );
+      setFeedback({
+        type: 'danger',
+        text:
+          err instanceof Error ? err.message : 'Gagal membuat sesi QRIS',
+      });
     } finally {
       setBusy(false);
     }
   };
 
-  const handleCheckStatus = async () => {
-    if (!activeDonation) return;
-    setBusy(true);
-    setFeedback(null);
-    try {
-      const fresh = await mobileCampaignApi.checkDonationStatus(
-        activeDonation.id,
-      );
-      setActiveDonation(fresh);
-      setFeedback(`Status server terbaru: ${fresh.status}`);
-    } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : 'Gagal memeriksa status',
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
+  // ==================== LAYAR PEMBAYARAN QRIS IN-APP ====================
   if (activeDonation) {
+    const isSettled = activeDonation.status === 'SETTLEMENT';
+    const hasUnique =
+      activeDonation.uniqueCodeIdr && activeDonation.uniqueCodeIdr !== '0';
+    const qrUri =
+      activeDonation.qrisDataUrl ||
+      (activeDonation.qrisImageUrl
+        ? resolveMobileAssetUrl(activeDonation.qrisImageUrl)
+        : null);
+
     return (
-      <View style={styles.card}>
-        <Text style={styles.heading}>Status Pembayaran (U04)</Text>
-        <Text style={styles.meta}>Order ID: {activeDonation.orderId}</Text>
-        <Text style={styles.label}>{activeDonation.campaignTitle}</Text>
-        <Text style={styles.body}>
-          Total: {formatIdrDisplay(activeDonation.grossIdr)} • Status:{' '}
-          {activeDonation.status === 'PENDING'
-            ? 'Menunggu konfirmasi'
-            : activeDonation.status}
-        </Text>
-        {feedback && <Text style={styles.feedback}>{feedback}</Text>}
-
-        {activeDonation.status === 'PENDING' && activeDonation.checkoutUrl && (
-          <Pressable
-            style={[styles.buttonPrimary, { marginBottom: 8 }]}
-            onPress={() => void Linking.openURL(activeDonation.checkoutUrl!)}
-          >
-            <Text style={styles.buttonPrimaryText}>Buka QRIS Pembayaran</Text>
-          </Pressable>
-        )}
-
-        <Pressable
-          style={[styles.buttonSecondary, { marginBottom: 8 }]}
-          disabled={busy}
-          onPress={handleCheckStatus}
-        >
-          <Text style={styles.buttonSecondaryText}>
-            {busy ? 'Memeriksa...' : 'Cek Status Server'}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          style={[styles.buttonSecondary, { marginBottom: 8 }]}
-          onPress={onOpenHistory}
-        >
-          <Text style={styles.buttonSecondaryText}>Lihat Riwayat &amp; Bukti Donasi</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.buttonSecondary}
-          onPress={() => {
-            setActiveDonation(null);
-            idemKeyRef.current = makeIdemKey();
-          }}
-        >
-          <Text style={styles.buttonSecondaryText}>← Kembali ke Detail</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  if (selected) {
-    return (
-      <View style={styles.card}>
-        <Pressable
-          style={[styles.buttonSecondary, { marginBottom: 12 }]}
-          onPress={() => setSelected(null)}
-        >
-          <Text style={styles.buttonSecondaryText}>← Kembali ke Katalog</Text>
-        </Pressable>
-
-        <Text style={styles.heading}>{selected.title}</Text>
-        <Text style={styles.meta}>
-          {selected.category} • {selected.organizerDisplayName} •{' '}
-          {selected.maskedBeneficiaryLabel}
-        </Text>
-        <Text style={styles.body}>
-          Terkumpul: {formatIdrDisplay(selected.raisedIdr)} ({selected.progressPercent}%) / Target{' '}
-          {formatIdrDisplay(selected.targetIdr)}
-        </Text>
-        <Text style={styles.body}>{selected.purpose}</Text>
-
-        {feedback && <Text style={styles.feedback}>{feedback}</Text>}
-
-        <Text style={styles.label}>Pilih Nominal Cepat (U03)</Text>
-        <View style={styles.row}>
-          {IDR_QUICK_AMOUNTS.map((amt) => {
-            const str = amt.toString(10);
-            return (
-              <Pressable
-                key={str}
-                style={[styles.chip, amountStr === str && styles.chipActive]}
-                onPress={() => {
-                  setAmountStr(str);
-                  idemKeyRef.current = makeIdemKey();
-                }}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    amountStr === str && styles.chipTextActive,
-                  ]}
-                >
-                  {formatIdrDisplay(amt)}
-                </Text>
-              </Pressable>
-            );
-          })}
+      <View style={styles.glassCard}>
+        <View style={styles.badgeRow}>
+          <View style={styles.badgeSuccess}>
+            <Ionicons
+              name="shield-checkmark"
+              size={12}
+              color={mobileTheme.successText}
+            />
+            <Text style={styles.badgeSuccessText}>
+              QRIS Merchant · Verifikasi Otomatis
+            </Text>
+          </View>
         </View>
 
-        <Text style={styles.label}>Atau Nominal Manual (bebas mulai Rp1)</Text>
-        <TextInput
-          style={styles.input}
-          keyboardType="numeric"
-          value={amountStr}
-          onChangeText={(t) => {
-            setAmountStr(t.replace(/[^0-9]/g, ''));
-            idemKeyRef.current = makeIdemKey();
-          }}
-        />
-
-        <Pressable
-          style={[styles.chip, anonymous && styles.chipActive, { marginBottom: 10 }]}
-          onPress={() => {
-            setAnonymous((prev) => !prev);
-            idemKeyRef.current = makeIdemKey();
-          }}
-        >
-          <Text style={[styles.chipText, anonymous && styles.chipTextActive]}>
-            {anonymous ? '✓ ' : ''}Sembunyikan nama sebagai Hamba Allah
-          </Text>
-        </Pressable>
-
-        <Text style={styles.label}>Doa / Pesan Opsional (maks. 250 karakter)</Text>
-        <TextInput
-          style={styles.input}
-          maxLength={250}
-          value={message}
-          onChangeText={(t) => {
-            setMessage(t);
-            idemKeyRef.current = makeIdemKey();
-          }}
-          placeholder="Hanya terlihat oleh Anda & penggalang"
-        />
-
+        <Text style={[styles.heading, { marginTop: 10 }]}>
+          {isSettled
+            ? 'Sedekah Terkonfirmasi Lunas'
+            : 'Pindai QRIS untuk Menyelesaikan Sedekah'}
+        </Text>
         <Text style={styles.meta}>
-          Biaya donatur: Rp0 • Total debit: {formatIdrDisplay(/^[1-9][0-9]*$/.test(amountStr) ? amountStr : '0')}
+          {activeDonation.campaignTitle} · {activeDonation.orderId}
         </Text>
 
-        <Pressable
-          style={styles.buttonPrimary}
-          disabled={busy}
-          onPress={handleCreateOrder}
-        >
-          <Text style={styles.buttonPrimaryText}>
-            {busy
-              ? 'Menyiapkan QRIS...'
-              : user
-                ? 'Sedekah Sekarang via QRIS →'
-                : 'Masuk untuk Melanjutkan →'}
-          </Text>
-        </Pressable>
+        {feedback && (
+          <View
+            style={[
+              styles.alertBox,
+              feedback.type === 'success'
+                ? styles.alertSuccess
+                : feedback.type === 'danger'
+                  ? styles.alertDanger
+                  : styles.alertInfo,
+            ]}
+          >
+            <Text style={styles.alertText}>{feedback.text}</Text>
+          </View>
+        )}
 
-        {transparency && (
-          <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: designTokens.colors.border }}>
-            <Text style={styles.label}>Transparansi Penyaluran (U08)</Text>
-            <Text style={styles.meta}>
-              Tersalurkan: {formatIdrDisplay(transparency.paidOutIdr)} • Penggunaan Disetujui:{' '}
-              {formatIdrDisplay(transparency.approvedUsageIdr)}
+        <View style={styles.qrisAmountBox}>
+          <Text style={styles.qrisAmountLabel}>
+            TOTAL BAYAR TEPAT (SUDAH TERCETAK DI QR)
+          </Text>
+          <Text style={styles.qrisAmountValue}>
+            {formatIdrDisplay(activeDonation.grossIdr)}
+          </Text>
+          {hasUnique && (
+            <Text style={styles.qrisAmountSub}>
+              Pokok {formatIdrDisplay(activeDonation.amountIdr)} + Kode unik{' '}
+              {formatIdrDisplay(activeDonation.uniqueCodeIdr!)} (ikut disedekahkan)
             </Text>
-            {transparency.usageReports.slice(0, 3).map((r) => (
-              <Text key={r.id} style={styles.body}>
-                • {formatIdrDisplay(r.amountIdr)} — {r.publicSummary}
+          )}
+        </View>
+
+        {!isSettled && (
+          <View style={styles.qrFrame}>
+            <Text style={styles.qrTitle}>
+              QRIS · STANDAR PEMBAYARAN NASIONAL
+            </Text>
+            {qrUri ? (
+              <Image
+                source={{ uri: qrUri }}
+                style={styles.qrImage}
+                resizeMode="contain"
+              />
+            ) : (
+              <Text style={styles.meta}>
+                Gambar QRIS belum tersedia — pastikan QRIS_STATIC diisi di server.
               </Text>
-            ))}
+            )}
+            <View style={[styles.chipRow, { justifyContent: 'center', marginTop: 12 }]}>
+              {SUPPORTED_WALLETS.map((w) => (
+                <View key={w} style={styles.badgeInfo}>
+                  <Text style={styles.badgeInfoText}>{w}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={[styles.meta, { marginTop: 10, textAlign: 'center' }]}>
+              Memeriksa mutasi otomatis tiap 10 detik.
+              {lastCheckedLabel ? ` Terakhir dicek: ${lastCheckedLabel}` : ''}
+            </Text>
           </View>
         )}
 
-        <Pressable
-          style={[styles.buttonSecondary, { marginTop: 10 }]}
-          onPress={() => setShowAbuseForm((prev) => !prev)}
-        >
-          <Text style={styles.buttonSecondaryText}>
-            {showAbuseForm ? 'Tutup Form Laporan' : 'Laporkan Dugaan Penyalahgunaan'}
-          </Text>
-        </Pressable>
-
-        {showAbuseForm && (
-          <View style={{ marginTop: 10 }}>
-            <TextInput
-              style={[styles.input, { minHeight: 70, textAlignVertical: 'top' }]}
-              multiline
-              value={abuseSummary}
-              onChangeText={setAbuseSummary}
-              placeholder="Uraikan temuan (min. 20 karakter)..."
-            />
-            <Pressable
-              style={styles.buttonSecondary}
-              disabled={busy || abuseSummary.trim().length < 20}
-              onPress={async () => {
-                setBusy(true);
-                try {
-                  const res = await mobileCampaignApi.submitAbuseReport(
-                    selected.slug,
-                    {
-                      reasonCategory: 'PENYALAHGUNAAN_DANA',
-                      summary: abuseSummary.trim(),
-                    },
-                  );
-                  setAbuseSummary('');
-                  setShowAbuseForm(false);
-                  setFeedback(`Laporan diterima! ID Kasus: ${res.caseId}`);
-                } catch (err) {
-                  setFeedback(
-                    err instanceof Error ? err.message : 'Gagal mengirim laporan',
-                  );
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              <Text style={styles.buttonSecondaryText}>Kirim Laporan (A02a)</Text>
-            </Pressable>
-          </View>
+        {!isSettled && (
+          <LiquidGlassButton
+            title="Saya Sudah Bayar · Cek Status Sekarang"
+            variant="primary"
+            leftIcon="checkmark-done"
+            loading={busy}
+            onPress={() => void handleCheckStatus(false)}
+            style={{ marginBottom: 10 }}
+          />
         )}
+
+        {!isSettled && activeDonation.checkoutUrl && (
+          <LiquidGlassButton
+            title="Buka Halaman Web QRIS (Unduh PNG)"
+            variant="glass"
+            leftIcon="open-outline"
+            onPress={() => void Linking.openURL(activeDonation.checkoutUrl!)}
+            style={{ marginBottom: 10 }}
+          />
+        )}
+
+        <LiquidGlassButton
+          title="Lihat Riwayat & Bukti Donasi"
+          variant="secondary"
+          leftIcon="receipt-outline"
+          onPress={onOpenHistory}
+          style={{ marginBottom: 10 }}
+        />
+
+        <LiquidGlassButton
+          title="Kembali"
+          variant="glass"
+          leftIcon="arrow-back"
+          onPress={() => {
+            setActiveDonation(null);
+            onClearInitial?.();
+            idemKeyRef.current = makeIdemKey();
+          }}
+        />
       </View>
     );
   }
 
-  return (
-    <View style={styles.card}>
-      <Text style={styles.heading}>Jelajahi Kampanye Aktif (U02)</Text>
-      <TextInput
-        style={styles.input}
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Cari judul kampanye..."
-      />
+  // ==================== DETAIL KAMPANYE + GALERI FOTO + FORM SEDEKAH ====================
+  if (selected) {
+    const photoUrls = (selected.publicPhotos || []).map((p) =>
+      resolveMobileAssetUrl(p.url),
+    );
+    const safeIdx =
+      photoUrls.length > 0 ? Math.min(activePhotoIndex, photoUrls.length - 1) : 0;
+    const heroPhoto = photoUrls[safeIdx] || null;
+    const daysLeft = Math.max(
+      0,
+      Math.ceil(
+        (new Date(selected.endsAt).getTime() - Date.now()) /
+          (24 * 60 * 60 * 1000),
+      ),
+    );
 
-      <View style={styles.row}>
+    return (
+      <View style={{ gap: 16 }}>
         <Pressable
-          style={[styles.chip, !category && styles.chipActive]}
-          onPress={() => setCategory('')}
+          style={styles.backPill}
+          onPress={() => {
+            setSelected(null);
+            onClearInitial?.();
+          }}
         >
-          <Text style={[styles.chipText, !category && styles.chipTextActive]}>
-            Semua
-          </Text>
+          <Ionicons
+            name="arrow-back"
+            size={16}
+            color={mobileTheme.primaryDeep}
+          />
+          <Text style={styles.backPillText}>Kembali ke Katalog</Text>
         </Pressable>
-        {CAMPAIGN_CATEGORIES.map((cat) => (
-          <Pressable
-            key={cat}
-            style={[styles.chip, category === cat && styles.chipActive]}
-            onPress={() => setCategory(cat)}
-          >
-            <Text
-              style={[styles.chipText, category === cat && styles.chipTextActive]}
+
+        <View style={styles.glassCard}>
+          {/* HERO FOTO & THUMBNAIL STRIP */}
+          <View style={styles.detailHeroFrame}>
+            {heroPhoto ? (
+              <Image
+                source={{ uri: heroPhoto }}
+                style={styles.detailHeroImg}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={styles.campaignCoverFallback}>
+                <Image
+                  source={BRAND_LOGO}
+                  style={styles.coverFallbackLogo}
+                  resizeMode="cover"
+                />
+                <Text style={styles.campaignCoverFallbackText}>
+                  {selected.category} · Kampanye Terverifikasi
+                </Text>
+              </View>
+            )}
+            {photoUrls.length > 1 && (
+              <View style={styles.detailHeroCounter}>
+                <Text style={styles.photoCountText}>
+                  Foto {safeIdx + 1} / {photoUrls.length}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {photoUrls.length > 1 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, marginBottom: 14 }}
             >
-              {cat}
+              {photoUrls.map((u, i) => (
+                <Pressable
+                  key={`${u}-${i}`}
+                  style={[
+                    styles.thumbWrap,
+                    i === safeIdx && styles.thumbWrapActive,
+                  ]}
+                  onPress={() => setActivePhotoIndex(i)}
+                >
+                  <Image
+                    source={{ uri: u }}
+                    style={styles.thumbImg}
+                    resizeMode="cover"
+                  />
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
+
+          <View style={[styles.badgeRow, { marginBottom: 10 }]}>
+            <View style={styles.badgeInfo}>
+              <Text style={styles.badgeInfoText}>{selected.category}</Text>
+            </View>
+            <View style={styles.badgeSuccess}>
+              <Ionicons
+                name="shield-checkmark"
+                size={11}
+                color={mobileTheme.successText}
+              />
+              <Text style={styles.badgeSuccessText}>
+                Terverifikasi v{selected.version}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={styles.detailTitle}>{selected.title}</Text>
+          <Text style={styles.meta}>
+            Penyelenggara: {selected.organizerDisplayName} · Penerima:{' '}
+            {selected.maskedBeneficiaryLabel} · {selected.generalLocation}
+          </Text>
+
+          <View style={styles.progressTrack}>
+            <View
+              style={[
+                styles.progressFill,
+                {
+                  width: `${Math.min(100, Math.max(2, selected.progressBarPercent))}%`,
+                },
+              ]}
+            />
+          </View>
+
+          <View style={styles.metricGrid}>
+            <View style={styles.metricTile}>
+              <Text style={styles.metricLabel}>
+                TERKUMPUL ({selected.progressPercent}%)
+              </Text>
+              <Text
+                style={[styles.metricValue, { color: mobileTheme.primary }]}
+              >
+                {formatIdrDisplay(selected.raisedIdr)}
+              </Text>
+            </View>
+            <View style={styles.metricTile}>
+              <Text style={styles.metricLabel}>TARGET</Text>
+              <Text style={styles.metricValue}>
+                {formatIdrDisplay(selected.targetIdr)}
+              </Text>
+            </View>
+            <View style={styles.metricTile}>
+              <Text style={styles.metricLabel}>TERSALURKAN</Text>
+              <Text style={styles.metricValue}>
+                {formatIdrDisplay(selected.paidOutIdr)}
+              </Text>
+            </View>
+            <View style={styles.metricTile}>
+              <Text style={styles.metricLabel}>SISA WAKTU</Text>
+              <Text style={styles.metricValue}>
+                {daysLeft > 0 ? `${daysLeft} hari` : 'Berakhir'}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.storyHeaderRow}>
+            <Text style={[styles.subHeading, { marginBottom: 0 }]}>
+              Tujuan &amp; Cerita Kampanye
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.storyTogglePill}
+              onPress={() => setStoryExpanded((prev) => !prev)}
+            >
+              <Text style={styles.storyToggleText}>
+                {storyExpanded ? 'Sembunyikan' : 'Baca Selengkapnya'}
+              </Text>
+              <Ionicons
+                name={storyExpanded ? 'chevron-up' : 'chevron-down'}
+                size={14}
+                color={mobileTheme.primary}
+              />
+            </Pressable>
+          </View>
+
+          {storyExpanded ? (
+            <View style={styles.storyExpandedBox}>
+              <Text style={styles.purposeText}>{selected.purpose}</Text>
+              <Text style={[styles.body, { marginBottom: 0 }]}>
+                {selected.story}
+              </Text>
+            </View>
+          ) : (
+            <Pressable
+              style={styles.storyCollapsedBox}
+              onPress={() => setStoryExpanded(true)}
+            >
+              <Text
+                style={[styles.purposeText, { marginBottom: 4 }]}
+                numberOfLines={2}
+              >
+                {selected.purpose}
+              </Text>
+              <Text
+                style={[styles.mutedText, { lineHeight: 19 }]}
+                numberOfLines={2}
+              >
+                {selected.story}
+              </Text>
+              <View style={styles.readMoreInlineRow}>
+                <Text style={styles.storyToggleText}>Baca Selengkapnya</Text>
+                <Ionicons
+                  name="chevron-down"
+                  size={14}
+                  color={mobileTheme.primary}
+                />
+              </View>
+            </Pressable>
+          )}
+
+          <Text style={[styles.subHeading, { marginTop: 16 }]}>
+            Rincian Anggaran Terverifikasi
+          </Text>
+          <View style={styles.budgetBox}>
+            {selected.budgetItems.map((item, idx) => (
+              <View
+                key={idx}
+                style={[
+                  styles.budgetRow,
+                  idx < selected.budgetItems.length - 1 && styles.budgetRowBorder,
+                ]}
+              >
+                <Text style={styles.budgetLabel}>{item.label}</Text>
+                <Text style={styles.budgetAmount}>
+                  {formatIdrDisplay(item.amountIdr)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* FORMULIR SEDEKAH SEKARANG */}
+        <View style={styles.glassCard}>
+          <View style={[styles.badgeSuccess, { marginBottom: 8 }]}>
+            <Ionicons name="qr-code" size={12} color={mobileTheme.successText} />
+            <Text style={styles.badgeSuccessText}>
+              QRIS Merchant · Rp0 Biaya Donatur
+            </Text>
+          </View>
+          <Text style={styles.heading}>Sedekah Sekarang</Text>
+
+          {feedback && (
+            <View
+              style={[
+                styles.alertBox,
+                feedback.type === 'success'
+                  ? styles.alertSuccess
+                  : feedback.type === 'danger'
+                    ? styles.alertDanger
+                    : styles.alertInfo,
+              ]}
+            >
+              <Text style={styles.alertText}>{feedback.text}</Text>
+            </View>
+          )}
+
+          <Text style={styles.fieldLabel}>Pilih nominal cepat</Text>
+          <View style={styles.chipRow}>
+            {IDR_QUICK_AMOUNTS.map((amt) => {
+              const str = amt.toString(10);
+              const active = amountStr === str;
+              return (
+                <Pressable
+                  key={str}
+                  style={[styles.pillChip, active && styles.pillChipActive]}
+                  onPress={() => {
+                    setAmountStr(str);
+                    idemKeyRef.current = makeIdemKey();
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.pillChipText,
+                      active && styles.pillChipTextActive,
+                    ]}
+                  >
+                    {formatIdrDisplay(amt)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Text style={styles.fieldLabel}>
+            Atau ketik nominal bebas (mulai Rp1 — boleh Rp1.000)
+          </Text>
+          <TextInput
+            style={styles.input}
+            keyboardType="numeric"
+            placeholder="Contoh: 1000"
+            placeholderTextColor={mobileTheme.textMuted}
+            value={amountStr}
+            onChangeText={(t) => {
+              setAmountStr(t.replace(/[^0-9]/g, ''));
+              idemKeyRef.current = makeIdemKey();
+            }}
+          />
+
+          <Pressable
+            style={[
+              styles.anonToggle,
+              anonymous && styles.anonToggleActive,
+            ]}
+            onPress={() => {
+              setAnonymous((prev) => !prev);
+              idemKeyRef.current = makeIdemKey();
+            }}
+          >
+            <Ionicons
+              name={anonymous ? 'checkbox' : 'square-outline'}
+              size={20}
+              color={anonymous ? mobileTheme.primary : mobileTheme.textMuted}
+            />
+            <Text style={styles.anonToggleText}>
+              Sembunyikan nama saya sebagai &ldquo;Hamba Allah&rdquo;
             </Text>
           </Pressable>
-        ))}
+
+          <Text style={styles.fieldLabel}>
+            Doa atau pesan opsional ({message.length}/250)
+          </Text>
+          <TextInput
+            style={[styles.input, { minHeight: 72, textAlignVertical: 'top' }]}
+            multiline
+            maxLength={250}
+            value={message}
+            onChangeText={(t) => {
+              setMessage(t);
+              idemKeyRef.current = makeIdemKey();
+            }}
+            placeholder="Tulis doa terbaik Anda..."
+            placeholderTextColor={mobileTheme.textMuted}
+          />
+
+          <View style={styles.summaryBox}>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Nominal sedekah</Text>
+              <Text style={styles.summaryVal}>
+                {formatIdrDisplay(
+                  /^[1-9][0-9]*$/.test(amountStr) ? amountStr : '0',
+                )}
+              </Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Biaya dibayar donatur</Text>
+              <Text style={styles.summaryVal}>Rp0</Text>
+            </View>
+          </View>
+
+          <LiquidGlassButton
+            title={
+              user
+                ? `Bayar via QRIS (${formatIdrDisplay(/^[1-9][0-9]*$/.test(amountStr) ? amountStr : '0')})`
+                : 'Masuk untuk Melanjutkan Sedekah'
+            }
+            variant="primary"
+            leftIcon={user ? 'qr-code-outline' : 'log-in-outline'}
+            rightIcon="arrow-forward"
+            loading={busy}
+            onPress={handleCreateOrder}
+          />
+        </View>
+
+        {/* TRANSPARANSI PENYALURAN (U08) & LAPORAN */}
+        <View style={styles.glassCard}>
+          <Text style={styles.subHeading}>Transparansi Penyaluran Dana</Text>
+          {transparency ? (
+            <>
+              <Text style={styles.meta}>
+                Dana Tersalurkan: {formatIdrDisplay(transparency.paidOutIdr)} ·
+                Laporan Disetujui:{' '}
+                {formatIdrDisplay(transparency.approvedUsageIdr)}
+              </Text>
+              {transparency.usageReports.length === 0 ? (
+                <Text style={styles.mutedText}>
+                  Belum ada laporan penggunaan dana yang diterbitkan.
+                </Text>
+              ) : (
+                transparency.usageReports.slice(0, 4).map((r) => (
+                  <View key={r.id} style={styles.usageItem}>
+                    <Text style={styles.usageAmount}>
+                      {formatIdrDisplay(r.amountIdr)}
+                    </Text>
+                    <Text style={styles.body}>{r.publicSummary}</Text>
+                  </View>
+                ))
+              )}
+            </>
+          ) : (
+            <Text style={styles.mutedText}>Memuat ringkasan transparansi...</Text>
+          )}
+
+          <Pressable
+            style={[styles.buttonSecondary, { marginTop: 12 }]}
+            onPress={() => setShowAbuseForm((prev) => !prev)}
+          >
+            <Ionicons
+              name="flag-outline"
+              size={15}
+              color={mobileTheme.textSecondary}
+            />
+            <Text style={styles.buttonSecondaryText}>
+              {showAbuseForm
+                ? 'Tutup Form Laporan'
+                : 'Laporkan Dugaan Penyalahgunaan'}
+            </Text>
+          </Pressable>
+
+          {showAbuseForm && (
+            <View style={{ marginTop: 12 }}>
+              <TextInput
+                style={[styles.input, { minHeight: 74, textAlignVertical: 'top' }]}
+                multiline
+                value={abuseSummary}
+                onChangeText={setAbuseSummary}
+                placeholder="Uraikan temuan (min. 20 karakter)..."
+                placeholderTextColor={mobileTheme.textMuted}
+              />
+              <Pressable
+                style={styles.buttonSecondary}
+                disabled={busy || abuseSummary.trim().length < 20}
+                onPress={async () => {
+                  setBusy(true);
+                  try {
+                    const res = await mobileCampaignApi.submitAbuseReport(
+                      selected.slug,
+                      {
+                        reasonCategory: 'PENYALAHGUNAAN_DANA',
+                        summary: abuseSummary.trim(),
+                      },
+                    );
+                    setAbuseSummary('');
+                    setShowAbuseForm(false);
+                    setFeedback({
+                      type: 'success',
+                      text: `Laporan diterima! ID Kasus: ${res.caseId}`,
+                    });
+                  } catch (err) {
+                    setFeedback({
+                      type: 'danger',
+                      text:
+                        err instanceof Error
+                          ? err.message
+                          : 'Gagal mengirim laporan',
+                    });
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                <Text style={styles.buttonSecondaryText}>Kirim Laporan</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+      </View>
+    );
+  }
+
+  // ==================== KATALOG JELAJAHI KAMPANYE ====================
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={styles.glassCard}>
+        <View style={[styles.badgeSuccess, { marginBottom: 8 }]}>
+          <Ionicons
+            name="shield-checkmark"
+            size={12}
+            color={mobileTheme.successText}
+          />
+          <Text style={styles.badgeSuccessText}>
+            Katalog Publik Terverifikasi
+          </Text>
+        </View>
+        <Text style={styles.heading}>Jelajahi Kampanye Aktif</Text>
+
+        <View style={styles.searchWrap}>
+          <Ionicons
+            name="search"
+            size={17}
+            color={mobileTheme.textMuted}
+            style={{ marginRight: 8 }}
+          />
+          <TextInput
+            style={styles.searchInput}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Cari air bersih, beasiswa, darurat..."
+            placeholderTextColor={mobileTheme.textMuted}
+          />
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, paddingTop: 2 }}
+        >
+          <Pressable
+            style={[styles.pillChip, !category && styles.pillChipActive]}
+            onPress={() => setCategory('')}
+          >
+            <Text
+              style={[
+                styles.pillChipText,
+                !category && styles.pillChipTextActive,
+              ]}
+            >
+              Semua
+            </Text>
+          </Pressable>
+          {CAMPAIGN_CATEGORIES.map((cat) => (
+            <Pressable
+              key={cat}
+              style={[
+                styles.pillChip,
+                category === cat && styles.pillChipActive,
+              ]}
+              onPress={() => setCategory(cat)}
+            >
+              <Text
+                style={[
+                  styles.pillChipText,
+                  category === cat && styles.pillChipTextActive,
+                ]}
+              >
+                {cat}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
       </View>
 
-      {campaigns.length === 0 ? (
-        <View>
-          <Text style={styles.body}>
-            Tidak ada kampanye aktif yang cocok dengan pencarian Anda.
+      {loadingList ? (
+        <View style={[styles.glassCard, { alignItems: 'center', padding: 28 }]}>
+          <ActivityIndicator color={mobileTheme.primary} />
+          <Text style={[styles.mutedText, { marginTop: 8 }]}>
+            Memuat kampanye aktif...
+          </Text>
+        </View>
+      ) : campaigns.length === 0 ? (
+        <View style={[styles.glassCard, { alignItems: 'center', padding: 26 }]}>
+          <Text style={[styles.mutedText, { textAlign: 'center' }]}>
+            Belum ada kampanye aktif yang cocok dengan filter Anda.
           </Text>
           {(query.length > 0 || category.length > 0) && (
             <Pressable
-              style={styles.buttonSecondary}
+              style={[styles.buttonSecondary, { marginTop: 12, paddingHorizontal: 18 }]}
               onPress={() => {
                 setQuery('');
                 setCategory('');
               }}
             >
-              <Text style={styles.buttonSecondaryText}>Hapus Filter</Text>
+              <Text style={styles.buttonSecondaryText}>Reset Filter</Text>
             </Pressable>
           )}
         </View>
       ) : (
-        campaigns.map((c) => (
-          <Pressable
-            key={c.id}
-            style={styles.itemCard}
-            onPress={() => {
-              setSelected(c);
-              idemKeyRef.current = makeIdemKey();
-            }}
-          >
-            <Text style={styles.label}>{c.title}</Text>
-            <Text style={styles.meta}>
-              {c.category} • {c.maskedBeneficiaryLabel} • Terkumpul{' '}
-              {formatIdrDisplay(c.raisedIdr)} ({c.progressPercent}%)
-            </Text>
-          </Pressable>
-        ))
+        campaigns.map((c) => {
+          const coverUrl = c.publicPhotos[0]
+            ? resolveMobileAssetUrl(c.publicPhotos[0].url)
+            : null;
+          return (
+            <SpringPressable
+              key={c.id}
+              style={styles.campaignCard}
+              onPress={() => {
+                setSelected(c);
+                setActivePhotoIndex(0);
+                idemKeyRef.current = makeIdemKey();
+              }}
+            >
+              <View style={styles.campaignCover}>
+                {coverUrl ? (
+                  <Image
+                    source={{ uri: coverUrl }}
+                    style={styles.campaignCoverImg}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={styles.campaignCoverFallback}>
+                    <Image
+                      source={BRAND_LOGO}
+                      style={styles.coverFallbackLogo}
+                      resizeMode="cover"
+                    />
+                    <Text style={styles.campaignCoverFallbackText}>
+                      Kampanye Terverifikasi
+                    </Text>
+                  </View>
+                )}
+                <View style={styles.campaignCoverScrim} />
+                <View style={styles.campaignCoverOverlay}>
+                  <View style={styles.badgeRow}>
+                    <View style={styles.badgeInfo}>
+                      <Text style={styles.badgeInfoText}>{c.category}</Text>
+                    </View>
+                    <View style={styles.badgeSuccess}>
+                      <Ionicons
+                        name="shield-checkmark"
+                        size={11}
+                        color={mobileTheme.successText}
+                      />
+                      <Text style={styles.badgeSuccessText}>Terverifikasi</Text>
+                    </View>
+                  </View>
+                  {c.publicPhotos.length > 1 && (
+                    <View style={styles.photoCountBadge}>
+                      <Ionicons name="images" size={11} color="#ffffff" />
+                      <Text style={styles.photoCountText}>
+                        {c.publicPhotos.length} Foto
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              </View>
+
+              <View style={styles.campaignBody}>
+                <Text style={styles.campaignTitle} numberOfLines={2}>
+                  {c.title}
+                </Text>
+                <Text style={styles.meta} numberOfLines={1}>
+                  {c.organizerDisplayName} · {c.maskedBeneficiaryLabel} ·{' '}
+                  {c.generalLocation}
+                </Text>
+
+                <View style={styles.progressTrack}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      {
+                        width: `${Math.min(100, Math.max(2, c.progressBarPercent))}%`,
+                      },
+                    ]}
+                  />
+                </View>
+
+                <View style={styles.statsRow}>
+                  <Text style={styles.raisedText}>
+                    {formatIdrDisplay(c.raisedIdr)}{' '}
+                    <Text style={{ color: mobileTheme.primary }}>
+                      ({c.progressPercent}%)
+                    </Text>
+                  </Text>
+                  <Text style={styles.targetText}>
+                    Target {formatIdrDisplay(c.targetIdr)}
+                  </Text>
+                </View>
+
+                <View style={styles.cardCtaBar}>
+                  <Text style={styles.cardCtaText}>
+                    Lihat Detail &amp; Sedekah
+                  </Text>
+                  <Ionicons name="arrow-forward" size={15} color="#ffffff" />
+                </View>
+              </View>
+            </SpringPressable>
+          );
+        })
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: designTokens.colors.surface,
-    borderRadius: designTokens.radius.lg,
-    borderWidth: 1,
-    borderColor: designTokens.colors.border,
-    padding: 16,
+  glassCard: {
+    backgroundColor: mobileTheme.surface,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: mobileTheme.glassBorder,
+    padding: 18,
+    ...mobileTheme.cardShadow,
+  },
+  backPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: mobileTheme.glassBg,
+    borderWidth: 1.5,
+    borderColor: mobileTheme.glassBorder,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    ...mobileTheme.cardShadow,
+  },
+  backPillText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: mobileTheme.primaryDeep,
   },
   heading: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: designTokens.colors.textPrimary,
+    fontSize: 19,
+    fontWeight: '800',
+    color: mobileTheme.text,
     marginBottom: 8,
+    letterSpacing: -0.3,
+  },
+  subHeading: {
+    fontSize: 15.5,
+    fontWeight: '800',
+    color: mobileTheme.text,
+    marginBottom: 6,
+  },
+  detailTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: mobileTheme.text,
+    lineHeight: 26,
+    marginBottom: 6,
+  },
+  purposeText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: mobileTheme.text,
+    marginBottom: 6,
+    lineHeight: 20,
   },
   body: {
-    fontSize: 14,
-    color: designTokens.colors.textSecondary,
-    marginBottom: 10,
-    lineHeight: 20,
+    fontSize: 13.5,
+    color: mobileTheme.textSecondary,
+    lineHeight: 21,
+    marginBottom: 8,
   },
   meta: {
     fontSize: 12,
-    color: designTokens.colors.textSecondary,
+    color: mobileTheme.textMuted,
     marginBottom: 8,
+    lineHeight: 17,
   },
-  label: {
+  mutedText: {
+    fontSize: 13,
+    color: mobileTheme.textMuted,
+  },
+  fieldLabel: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: mobileTheme.textSecondary,
+    marginBottom: 6,
+  },
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderWidth: 1.5,
+    borderColor: mobileTheme.borderStrong,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 10,
     fontSize: 14,
-    fontWeight: '600',
-    color: designTokens.colors.textPrimary,
-    marginBottom: 4,
+    color: mobileTheme.text,
   },
-  row: {
+  chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
     marginBottom: 12,
   },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+  pillChip: {
+    paddingHorizontal: 13,
+    paddingVertical: 8,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: designTokens.colors.border,
-    backgroundColor: designTokens.colors.surface,
+    borderWidth: 1.5,
+    borderColor: mobileTheme.border,
+    backgroundColor: '#ffffff',
   },
-  chipActive: {
-    backgroundColor: designTokens.colors.primary,
-    borderColor: designTokens.colors.primary,
+  pillChipActive: {
+    backgroundColor: mobileTheme.primary,
+    borderColor: mobileTheme.primary,
   },
-  chipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: designTokens.colors.textPrimary,
+  pillChipText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: mobileTheme.text,
   },
-  chipTextActive: {
-    color: designTokens.colors.textInverse,
+  pillChipTextActive: {
+    color: '#ffffff',
   },
   input: {
-    borderWidth: 1,
-    borderColor: designTokens.colors.borderStrong,
-    borderRadius: designTokens.radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    fontSize: 14,
-    marginBottom: 10,
-    backgroundColor: designTokens.colors.surface,
-    color: designTokens.colors.textPrimary,
+    borderWidth: 1.5,
+    borderColor: mobileTheme.borderStrong,
+    borderRadius: 13,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    fontSize: 14.5,
+    marginBottom: 12,
+    backgroundColor: '#ffffff',
+    color: mobileTheme.text,
   },
-  itemCard: {
+  anonToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 11,
+    borderRadius: 13,
     borderWidth: 1,
-    borderColor: designTokens.colors.border,
-    borderRadius: designTokens.radius.md,
-    padding: 12,
-    marginBottom: 10,
+    borderColor: mobileTheme.border,
+    backgroundColor: '#f8fafc',
+    marginBottom: 12,
   },
-  feedback: {
-    backgroundColor: designTokens.colors.infoBg,
-    color: designTokens.colors.infoText,
-    padding: 10,
-    borderRadius: 8,
-    marginBottom: 10,
+  anonToggleActive: {
+    backgroundColor: mobileTheme.mintBg,
+    borderColor: mobileTheme.mintBorder,
+  },
+  anonToggleText: {
+    flex: 1,
     fontSize: 13,
+    fontWeight: '600',
+    color: mobileTheme.text,
+  },
+  summaryBox: {
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: mobileTheme.border,
+    borderRadius: 14,
+    padding: 13,
+    gap: 6,
+    marginBottom: 14,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  summaryLabel: {
+    fontSize: 13,
+    color: mobileTheme.textMuted,
+  },
+  summaryVal: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: mobileTheme.text,
+  },
+  campaignCard: {
+    backgroundColor: mobileTheme.surfaceSolid,
+    borderRadius: 22,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: mobileTheme.glassBorder,
+    ...mobileTheme.cardShadow,
+  },
+  campaignCover: {
+    height: 176,
+    backgroundColor: mobileTheme.primaryDeep,
+    position: 'relative',
+    justifyContent: 'flex-end',
+  },
+  campaignCoverImg: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+  },
+  campaignCoverFallback: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#016559',
+  },
+  coverFallbackLogo: {
+    width: 72,
+    height: 72,
+    borderRadius: 18,
+  },
+  campaignCoverFallbackText: {
+    color: 'rgba(236, 253, 245, 0.88)',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  campaignCoverScrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(4, 32, 24, 0.24)',
+  },
+  campaignCoverOverlay: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 12,
+    gap: 8,
+  },
+  campaignBody: {
+    padding: 16,
+    gap: 6,
+  },
+  campaignTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: mobileTheme.text,
+    lineHeight: 22,
+  },
+  detailHeroFrame: {
+    height: 214,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: mobileTheme.primaryDeep,
+    marginBottom: 12,
+    position: 'relative',
+  },
+  detailHeroImg: {
+    width: '100%',
+    height: '100%',
+  },
+  detailHeroCounter: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    backgroundColor: 'rgba(15, 23, 42, 0.74)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  thumbWrap: {
+    width: 78,
+    height: 54,
+    borderRadius: 10,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  thumbWrapActive: {
+    borderColor: mobileTheme.primary,
+  },
+  thumbImg: {
+    width: '100%',
+    height: '100%',
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  badgeSuccess: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    backgroundColor: mobileTheme.successBg,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  badgeSuccessText: {
+    color: mobileTheme.successText,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  badgeInfo: {
+    backgroundColor: mobileTheme.infoBg,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  badgeInfoText: {
+    color: mobileTheme.infoText,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  photoCountBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(15, 23, 42, 0.74)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  photoCountText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  progressTrack: {
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: '#e2e8f0',
+    overflow: 'hidden',
+    marginVertical: 6,
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: mobileTheme.primary,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 2,
+  },
+  raisedText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: mobileTheme.text,
+  },
+  targetText: {
+    fontSize: 12,
+    color: mobileTheme.textMuted,
+  },
+  cardCtaBar: {
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: mobileTheme.primary,
+    paddingVertical: 11,
+    borderRadius: 13,
+  },
+  cardCtaText: {
+    color: '#ffffff',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  metricGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 8,
+  },
+  metricTile: {
+    width: '48%',
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: mobileTheme.border,
+    borderRadius: 13,
+    padding: 11,
+  },
+  metricLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: mobileTheme.textMuted,
+    marginBottom: 3,
+  },
+  metricValue: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: mobileTheme.text,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: mobileTheme.border,
+    marginVertical: 16,
+  },
+  storyHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 10,
+  },
+  storyTogglePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: mobileTheme.mintBg,
+    borderWidth: 1,
+    borderColor: mobileTheme.mintBorder,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  storyToggleText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: mobileTheme.primary,
+  },
+  storyCollapsedBox: {
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: mobileTheme.border,
+    borderRadius: 14,
+    padding: 13,
+  },
+  storyExpandedBox: {
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: mobileTheme.mintBorder,
+    borderRadius: 14,
+    padding: 14,
+  },
+  readMoreInlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 8,
+  },
+  budgetBox: {
+    borderWidth: 1,
+    borderColor: mobileTheme.border,
+    borderRadius: 13,
+    overflow: 'hidden',
+    backgroundColor: '#ffffff',
+  },
+  budgetRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  budgetRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: mobileTheme.border,
+  },
+  budgetLabel: {
+    flex: 1,
+    fontSize: 13,
+    color: mobileTheme.textSecondary,
+  },
+  budgetAmount: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: mobileTheme.text,
+  },
+  usageItem: {
+    backgroundColor: '#f8fafc',
+    borderRadius: 12,
+    padding: 11,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: mobileTheme.border,
+  },
+  usageAmount: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: mobileTheme.primary,
+    marginBottom: 3,
+  },
+  qrisAmountBox: {
+    backgroundColor: mobileTheme.mintBg,
+    borderWidth: 1.5,
+    borderColor: mobileTheme.mintBorder,
+    borderRadius: 16,
+    padding: 15,
+    marginVertical: 12,
+  },
+  qrisAmountLabel: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#065f46',
+    letterSpacing: 0.4,
+  },
+  qrisAmountValue: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#064e3b',
+    marginTop: 4,
+  },
+  qrisAmountSub: {
+    fontSize: 12,
+    color: '#065f46',
+    marginTop: 6,
+  },
+  qrFrame: {
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: mobileTheme.border,
+    padding: 18,
+    marginBottom: 14,
+  },
+  qrTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: mobileTheme.primary,
+    letterSpacing: 0.7,
+    marginBottom: 12,
+  },
+  qrImage: {
+    width: 236,
+    height: 236,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    backgroundColor: '#ffffff',
+  },
+  alertBox: {
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+    borderLeftWidth: 4,
+  },
+  alertSuccess: {
+    backgroundColor: mobileTheme.mintBg,
+    borderLeftColor: mobileTheme.primary,
+  },
+  alertDanger: {
+    backgroundColor: '#fef2f2',
+    borderLeftColor: '#b91c1c',
+  },
+  alertInfo: {
+    backgroundColor: '#eff6ff',
+    borderLeftColor: '#1d4ed8',
+  },
+  alertText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: mobileTheme.text,
   },
   buttonPrimary: {
-    backgroundColor: designTokens.colors.primary,
-    paddingVertical: 12,
-    borderRadius: designTokens.radius.md,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: mobileTheme.primary,
+    paddingVertical: 13,
+    borderRadius: 14,
   },
   buttonPrimaryText: {
-    color: designTokens.colors.textInverse,
-    fontWeight: '700',
+    color: '#ffffff',
+    fontWeight: '800',
     fontSize: 14,
   },
   buttonSecondary: {
-    borderWidth: 1,
-    borderColor: designTokens.colors.border,
-    paddingVertical: 10,
-    borderRadius: designTokens.radius.md,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#ffffff',
+    borderWidth: 1.5,
+    borderColor: mobileTheme.borderStrong,
+    paddingVertical: 11,
+    borderRadius: 14,
   },
   buttonSecondaryText: {
-    color: designTokens.colors.textPrimary,
-    fontWeight: '600',
+    color: mobileTheme.text,
+    fontWeight: '700',
     fontSize: 13,
   },
 });

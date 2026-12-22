@@ -1,24 +1,31 @@
 import type { SVGProps } from 'react';
+import adminBrandLogoImg from '@/assets/logo.png';
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
-export function AdminBrandIcon({ size = 20, ...props }: IconProps) {
+export function AdminBrandIcon({
+  size = 40,
+  className,
+}: {
+  size?: number;
+  className?: string;
+}) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
-      <path
-        d="M12 2.5L4.5 5.8v5.5c0 5 3.2 9.5 7.5 10.7 4.3-1.2 7.5-5.7 7.5-10.7V5.8L12 2.5z"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinejoin="round"
-      />
-      <path
-        d="m9.2 12.1 2 2 3.8-4.2"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={adminBrandLogoImg.src}
+      alt="Logo Smart Sedekah"
+      width={size}
+      height={size}
+      className={className}
+      style={{
+        width: size,
+        height: size,
+        display: 'block',
+        objectFit: 'cover',
+        borderRadius: Math.round(size * 0.26),
+      }}
+    />
   );
 }
 

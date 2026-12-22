@@ -325,7 +325,7 @@ export default function AdminDashboardPage() {
       <aside className="sidebar" aria-label="Menu operasional berdasarkan izin">
         <div className="sidebar-brand">
           <span className="sidebar-brand-mark" aria-hidden="true">
-            <AdminBrandIcon size={20} />
+            <AdminBrandIcon size={40} />
           </span>
           <div>
             <span className="sidebar-brand-title">Smart Sedekah</span>

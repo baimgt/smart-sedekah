@@ -410,7 +410,7 @@ export function ReportsPanel({ hasPerm, onSessionExpired }: ReportsPanelProps) {
               <tr>
                 <th>Kampanye &amp; Batas Tersalurkan</th>
                 <th>Laporan Penggalang</th>
-                <th>Tinjauan Publik (A06/U08)</th>
+                <th>Tinjauan Publik</th>
               </tr>
             </thead>
             <tbody>
