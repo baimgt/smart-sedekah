@@ -42,8 +42,17 @@ export function configureNestApp(
     const isAdminCampaignPhoto =
       req.method.toUpperCase() === 'POST' &&
       /^\/v1\/admin\/campaigns\/[^/]+\/photos\/?$/.test(req.path);
+    const isUserAvatarUpload =
+      req.method.toUpperCase() === 'POST' &&
+      /^\/v1\/auth\/me\/avatar\/?$/.test(req.path);
 
-    if (isDocUpload || isPayoutProof || isUsageProof || isAdminCampaignPhoto) {
+    if (
+      isDocUpload ||
+      isPayoutProof ||
+      isUsageProof ||
+      isAdminCampaignPhoto ||
+      isUserAvatarUpload
+    ) {
       rawDocumentParser(req, res, (err?: unknown) => {
         if (err) {
           const status =

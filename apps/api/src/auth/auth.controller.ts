@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
   HttpCode,
   HttpStatus,
   Inject,
+  Patch,
   Post,
   Req,
   Res,
@@ -20,6 +22,7 @@ import {
   registerSchema,
   resendVerificationSchema,
   resetPasswordSchema,
+  updateProfileSchema,
   verifyEmailSchema,
   type ForgotPasswordInput,
   type GoogleAuthInput,
@@ -27,6 +30,7 @@ import {
   type RegisterInput,
   type ResendVerificationInput,
   type ResetPasswordInput,
+  type UpdateProfileInput,
   type VerifyEmailInput,
 } from '@smart-sedekah/shared';
 import { APP_CONFIG } from '../config/app-config.module';
@@ -239,6 +243,57 @@ export class AuthController {
   @ApiOperation({ summary: 'Ambil profil pengguna aktif saat ini' })
   me(@Req() req: RequestWithMeta) {
     return this.authService.getProfile(req.userPrincipal!.id);
+  }
+
+  @Patch('me')
+  @UseGuards(UserAuthGuard)
+  @ApiBearerAuth('user-bearer')
+  @ApiOperation({ summary: 'Perbarui nama tampilan atau foto profil pengguna' })
+  updateMe(
+    @Body(new ZodValidationPipe(updateProfileSchema)) body: UpdateProfileInput,
+    @Req() req: RequestWithMeta,
+  ) {
+    return this.authService.updateProfile(
+      req.userPrincipal!.id,
+      body,
+      req.requestId,
+    );
+  }
+
+  @Post('me/avatar')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(UserAuthGuard)
+  @ApiBearerAuth('user-bearer')
+  @ApiOperation({
+    summary: 'Unggah foto profil pengguna (JPEG/PNG maks 5 MB)',
+  })
+  uploadAvatar(@Req() req: RequestWithMeta) {
+    const rawBody = req.body;
+    if (!Buffer.isBuffer(rawBody) || rawBody.length === 0) {
+      throw new BadRequestException({
+        code: 'FILE_EMPTY',
+        message: 'Isi biner foto profil wajib dikirim',
+      });
+    }
+    const contentType = (req.header('content-type') || '')
+      .split(';')[0]
+      .trim()
+      .toLowerCase();
+    const rawFileName = req.header('x-file-name') || '';
+    const inferredExt = contentType === 'image/png' ? '.png' : '.jpg';
+    const fileName = rawFileName
+      ? decodeURIComponent(rawFileName)
+      : `avatar${inferredExt}`;
+
+    return this.authService.uploadProfileAvatar(
+      req.userPrincipal!.id,
+      {
+        buffer: rawBody,
+        mimeType: contentType || 'image/jpeg',
+        fileName,
+      },
+      req.requestId,
+    );
   }
 
   private isMobileClient(req: RequestWithMeta): boolean {

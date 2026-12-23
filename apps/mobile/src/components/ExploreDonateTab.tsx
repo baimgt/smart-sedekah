@@ -5,6 +5,7 @@ import {
   Linking,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -18,10 +19,15 @@ import {
   type CampaignPublicDto,
   type CampaignTransparencyDto,
   type DonationDetailDto,
+  type DonationReceiptDto,
   type UserProfileDto,
 } from '@smart-sedekah/shared';
 import { mobileCampaignApi } from '../lib/campaign-api';
-import { mobileTheme, resolveMobileAssetUrl } from '../theme';
+import {
+  MOBILE_API_ORIGIN,
+  mobileTheme,
+  resolveMobileAssetUrl,
+} from '../theme';
 import type { AuthScreenMode } from './AuthScreen';
 import { LiquidGlassButton, SpringPressable } from './LiquidGlassButton';
 
@@ -73,6 +79,9 @@ export function ExploreDonateTab({
   const [showAbuseForm, setShowAbuseForm] = useState(false);
   const [activeDonation, setActiveDonation] =
     useState<DonationDetailDto | null>(initialDonation ?? null);
+  const [receipt, setReceipt] = useState<DonationReceiptDto | null>(null);
+  const [loadingReceipt, setLoadingReceipt] = useState(false);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
 
   // U03 form state (bebas mulai Rp1, default Rp1.000)
   const [amountStr, setAmountStr] = useState('1000');
@@ -101,9 +110,44 @@ export function ExploreDonateTab({
   useEffect(() => {
     if (initialDonation) {
       setActiveDonation(initialDonation);
+      setReceipt(null);
+      setReceiptError(null);
       setFeedback(null);
     }
   }, [initialDonation]);
+
+  // Ambil bukti donasi resmi secara otomatis saat status SETTLEMENT
+  const activeDonationId = activeDonation?.id;
+  const activeDonationStatusForReceipt = activeDonation?.status;
+  useEffect(() => {
+    if (!activeDonationId || activeDonationStatusForReceipt !== 'SETTLEMENT') {
+      setReceipt(null);
+      setReceiptError(null);
+      setLoadingReceipt(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingReceipt(true);
+    setReceiptError(null);
+    mobileCampaignApi
+      .getDonationReceipt(activeDonationId)
+      .then((data) => {
+        if (!cancelled) setReceipt(data);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setReceiptError(
+            err instanceof Error ? err.message : 'Gagal memuat bukti donasi.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingReceipt(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeDonationId, activeDonationStatusForReceipt]);
 
   const loadCampaigns = useCallback(async () => {
     setLoadingList(true);
@@ -318,6 +362,105 @@ export function ExploreDonateTab({
           </View>
         )}
 
+        {isSettled && (
+          <View style={styles.receiptCard}>
+            <View style={styles.receiptHeader}>
+              <Ionicons
+                name="receipt-outline"
+                size={18}
+                color={mobileTheme.primaryDeep}
+              />
+              <Text style={styles.receiptHeaderText}>Bukti Donasi Resmi</Text>
+            </View>
+            {loadingReceipt ? (
+              <View style={{ paddingVertical: 14, alignItems: 'center', gap: 6 }}>
+                <ActivityIndicator color={mobileTheme.primary} />
+                <Text style={styles.meta}>Memuat rincian bukti resmi...</Text>
+              </View>
+            ) : receiptError ? (
+              <Text style={styles.meta}>{receiptError}</Text>
+            ) : receipt ? (
+              <View style={{ gap: 8 }}>
+                {[
+                  { label: 'Nomor Bukti', value: receipt.receiptNumber },
+                  { label: 'Order ID', value: receipt.orderId },
+                  {
+                    label: 'Transaction ID',
+                    value: receipt.transactionId || '-',
+                  },
+                  { label: 'Kampanye', value: receipt.campaignTitle },
+                  {
+                    label: 'Penyelenggara',
+                    value: receipt.organizerDisplayName,
+                  },
+                  {
+                    label: 'Donatur',
+                    value: receipt.anonymous
+                      ? 'Hamba Allah (Anonim)'
+                      : receipt.donorDisplayName,
+                  },
+                  {
+                    label: 'Nominal Pokok',
+                    value: formatIdrDisplay(receipt.amountIdr),
+                  },
+                  {
+                    label: 'Total Dibayar',
+                    value: formatIdrDisplay(receipt.grossIdr),
+                  },
+                  {
+                    label: 'Waktu Lunas',
+                    value: new Date(receipt.settledAt).toLocaleString('id-ID'),
+                  },
+                  { label: 'Status', value: 'Lunas · Terverifikasi' },
+                ].map((row) => (
+                  <View key={row.label} style={styles.receiptRow}>
+                    <Text style={styles.receiptLabel}>{row.label}</Text>
+                    <Text style={styles.receiptValue} numberOfLines={2}>
+                      {row.value}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        )}
+
+        {isSettled && receipt && (
+          <LiquidGlassButton
+            title="Bagikan Bukti Donasi"
+            variant="primary"
+            leftIcon="share-social-outline"
+            onPress={() => {
+              const summary = [
+                'SMART SEDEKAH — BUKTI DONASI RESMI',
+                `Nomor Bukti: ${receipt.receiptNumber}`,
+                `Order ID: ${receipt.orderId}`,
+                `Kampanye: ${receipt.campaignTitle}`,
+                `Donatur: ${receipt.anonymous ? 'Hamba Allah' : receipt.donorDisplayName}`,
+                `Total: ${formatIdrDisplay(receipt.grossIdr)}`,
+                `Waktu Lunas: ${new Date(receipt.settledAt).toLocaleString('id-ID')}`,
+                `Status: Lunas · Terverifikasi`,
+              ].join('\n');
+              void Share.share({ message: summary });
+            }}
+            style={{ marginBottom: 10 }}
+          />
+        )}
+
+        {isSettled && (
+          <LiquidGlassButton
+            title="Buka di Web (Unduh PDF)"
+            variant="glass"
+            leftIcon="document-text-outline"
+            onPress={() =>
+              void Linking.openURL(
+                `${MOBILE_API_ORIGIN}/donasi/${encodeURIComponent(activeDonation.id)}`,
+              )
+            }
+            style={{ marginBottom: 10 }}
+          />
+        )}
+
         {!isSettled && (
           <LiquidGlassButton
             title="Saya Sudah Bayar · Cek Status Sekarang"
@@ -340,7 +483,11 @@ export function ExploreDonateTab({
         )}
 
         <LiquidGlassButton
-          title="Lihat Riwayat & Bukti Donasi"
+          title={
+            isSettled
+              ? 'Kembali ke Riwayat Sedekah'
+              : 'Lihat Riwayat & Bukti Donasi'
+          }
           variant="secondary"
           leftIcon="receipt-outline"
           onPress={onOpenHistory}
@@ -1591,5 +1738,45 @@ const styles = StyleSheet.create({
     color: mobileTheme.text,
     fontWeight: '700',
     fontSize: 13,
+  },
+  receiptCard: {
+    backgroundColor: '#f8fafc',
+    borderWidth: 1.5,
+    borderColor: mobileTheme.mintBorder,
+    borderRadius: 16,
+    padding: 15,
+    marginBottom: 14,
+  },
+  receiptHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingBottom: 10,
+    marginBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: mobileTheme.border,
+  },
+  receiptHeaderText: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: mobileTheme.primaryDeep,
+  },
+  receiptRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  receiptLabel: {
+    fontSize: 12.5,
+    color: mobileTheme.textMuted,
+    fontWeight: '600',
+  },
+  receiptValue: {
+    flex: 1,
+    textAlign: 'right',
+    fontSize: 12.5,
+    color: mobileTheme.text,
+    fontWeight: '700',
   },
 });

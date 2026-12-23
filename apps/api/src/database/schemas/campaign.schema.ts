@@ -124,7 +124,13 @@ export class Campaign {
 
 export const CampaignSchema = SchemaFactory.createForClass(Campaign);
 CampaignSchema.index({ slug: 1 }, { unique: true });
-CampaignSchema.index({ submissionNumber: 1 }, { unique: true, sparse: true });
+CampaignSchema.index(
+  { submissionNumber: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { submissionNumber: { $type: 'string' } },
+  },
+);
 CampaignSchema.index({ status: 1, category: 1, endsAt: 1 });
 CampaignSchema.index({ status: 1, assignedVerifierId: 1, submittedAt: 1 });
 CampaignSchema.index({ ownerId: 1, updatedAt: -1 });

@@ -157,6 +157,29 @@ export const idrAmountStringSchema = z
     'Nominal harus berupa string angka bulat tanpa pemisah ribuan',
   );
 
+export const updateProfileSchema = z
+  .object({
+    displayName: displayNameSchema.optional(),
+    avatarUrl: z
+      .union([
+        z
+          .string()
+          .trim()
+          .url('URL foto profil tidak valid')
+          .max(500, 'URL foto profil terlalu panjang')
+          .refine(
+            (val) => val.startsWith('https://') || val.startsWith('http://'),
+            'URL foto profil harus diawali http:// atau https://',
+          ),
+        z.null(),
+      ])
+      .optional(),
+  })
+  .refine(
+    (data) => data.displayName !== undefined || data.avatarUrl !== undefined,
+    'Minimal satu kolom profil harus diisi untuk diperbarui',
+  );
+
 export const donationIntentSchema = z.object({
   campaignId: z.string().trim().min(1),
   campaignTitle: z.string().trim().min(1).max(160).optional(),
@@ -189,4 +212,5 @@ export type CreateRoleChangeRequestInput = z.infer<
 export type DecideRoleChangeRequestInput = z.infer<
   typeof decideRoleChangeRequestSchema
 >;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type DonationIntent = z.infer<typeof donationIntentSchema>;

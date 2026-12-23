@@ -3,7 +3,9 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  OnModuleInit,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
@@ -142,7 +144,9 @@ export function toPublicVerificationLogDto(
 }
 
 @Injectable()
-export class CampaignsService {
+export class CampaignsService implements OnModuleInit {
+  private readonly logger = new Logger(CampaignsService.name);
+
   constructor(
     @InjectConnection() private readonly connection: Connection,
     @InjectModel(Campaign.name)
@@ -161,6 +165,35 @@ export class CampaignsService {
     private readonly auditService: AuditService,
     private readonly analytics: AnalyticsService,
   ) {}
+
+  async onModuleInit(): Promise<void> {
+    // Perbaiki indeks lama submissionNumber_1 (sparse: true) yang menolak >1 draf bernilai null.
+    // partialFilterExpression hanya mengindeks dokumen saat submissionNumber bertipe string.
+    try {
+      const indexes = await this.campaignModel.collection.indexes();
+      const legacyIdx = indexes.find(
+        (idx) => idx.name === 'submissionNumber_1' && idx.sparse === true,
+      );
+      if (legacyIdx) {
+        await this.campaignModel.collection.dropIndex('submissionNumber_1');
+        this.logger.log(
+          'Indeks lama submissionNumber_1 (sparse) dihapus dan diperbarui ke partialFilterExpression.',
+        );
+      }
+      await this.campaignModel.collection.createIndex(
+        { submissionNumber: 1 },
+        {
+          name: 'submissionNumber_1',
+          unique: true,
+          partialFilterExpression: { submissionNumber: { $type: 'string' } },
+        },
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Migrasi indeks submissionNumber_1 dilewati: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
 
   async createDraft(
     ownerId: string,

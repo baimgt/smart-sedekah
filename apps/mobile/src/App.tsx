@@ -20,6 +20,7 @@ import {
   type DonationDetailDto,
   type UserProfileDto,
 } from '@smart-sedekah/shared';
+import { AccountTab } from './components/AccountTab';
 import { AuthScreen, type AuthScreenMode } from './components/AuthScreen';
 import { ExploreDonateTab } from './components/ExploreDonateTab';
 import {
@@ -220,11 +221,6 @@ export default function App() {
   const topPad =
     Platform.OS === 'android' ? (RNStatusBar.currentHeight || 0) + 8 : 6;
 
-  const settledCount = myDonations.filter((d) => d.status === 'SETTLEMENT').length;
-  const totalSettledBigInt = myDonations
-    .filter((d) => d.status === 'SETTLEMENT')
-    .reduce((acc, d) => acc + BigInt(d.grossIdr || '0'), 0n);
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
@@ -273,9 +269,17 @@ export default function App() {
               onPress={() => switchTab('account')}
             >
               <View style={styles.avatarCircle}>
-                <Text style={styles.avatarInitial}>
-                  {user.displayName.slice(0, 1).toUpperCase()}
-                </Text>
+                {user.avatarUrl ? (
+                  <Image
+                    source={{ uri: resolveMobileAssetUrl(user.avatarUrl) }}
+                    style={styles.avatarCircleImg}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Text style={styles.avatarInitial}>
+                    {user.displayName.slice(0, 1).toUpperCase()}
+                  </Text>
+                )}
               </View>
               <Text style={styles.userPillText} numberOfLines={1}>
                 {user.displayName.split(' ')[0]}
@@ -607,232 +611,27 @@ export default function App() {
             />
           )}
 
-          {/* ==================== AKUN & RIWAYAT (BERSIH TANPA FORM LOGIN!) ==================== */}
+          {/* ==================== AKUN, EDIT PROFIL & RIWAYAT ==================== */}
           {activeTab === 'account' && (
-            <View style={{ gap: 16 }}>
-              {user ? (
-                <>
-                  <View style={styles.profileHero}>
-                    <View style={styles.profileAvatarLg}>
-                      <Text style={styles.profileAvatarLgText}>
-                        {user.displayName.slice(0, 2).toUpperCase()}
-                      </Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.profileName}>{user.displayName}</Text>
-                      <Text style={styles.profileEmail}>{user.email}</Text>
-                      <View style={[styles.badgeRow, { marginTop: 8 }]}>
-                        <View style={styles.badgeSuccess}>
-                          <Ionicons
-                            name="checkmark-circle"
-                            size={12}
-                            color={mobileTheme.successText}
-                          />
-                          <Text style={styles.badgeSuccessText}>
-                            {user.emailVerified
-                              ? 'Email Terverifikasi'
-                              : 'Menunggu Verifikasi'}
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-                  </View>
-
-                  <View style={styles.accountStatsRow}>
-                    <View style={styles.accountStatTile}>
-                      <Text style={styles.accountStatLabel}>
-                        SEDEKAH LUNAS
-                      </Text>
-                      <Text style={styles.accountStatValue}>
-                        {settledCount} kali
-                      </Text>
-                    </View>
-                    <View style={styles.accountStatTile}>
-                      <Text style={styles.accountStatLabel}>
-                        TOTAL TERSALURKAN
-                      </Text>
-                      <Text
-                        style={[
-                          styles.accountStatValue,
-                          { color: mobileTheme.primary },
-                        ]}
-                      >
-                        {formatIdrDisplay(totalSettledBigInt)}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.glassCard}>
-                    <View style={styles.sectionHeader}>
-                      <Text style={styles.cardHeading}>
-                        Riwayat Sedekah Saya
-                      </Text>
-                      <LiquidGlassButton
-                        title="Segarkan"
-                        variant="glass"
-                        size="sm"
-                        leftIcon="refresh"
-                        onPress={() => void loadMyDonations()}
-                      />
-                    </View>
-
-                    {myDonations.length === 0 ? (
-                      <View style={{ marginTop: 8, gap: 12 }}>
-                        <Text style={styles.mutedText}>
-                          Belum ada riwayat sedekah pada akun ini. Yuk mulai
-                          kebaikan pertama Anda!
-                        </Text>
-                        <LiquidGlassButton
-                          title="Jelajahi Kampanye"
-                          variant="primary"
-                          rightIcon="arrow-forward"
-                          onPress={() => switchTab('explore')}
-                        />
-                      </View>
-                    ) : (
-                      <View style={{ marginTop: 10 }}>
-                        {myDonations.map((d) => {
-                          const st = getStatusBadgeColors(d.status);
-                          return (
-                            <SpringPressable
-                              key={d.id}
-                              style={styles.donationRowCard}
-                              onPress={() => openDonationPayment(d)}
-                            >
-                              <View style={styles.donationRowTop}>
-                                <Text
-                                  style={styles.donationCampaign}
-                                  numberOfLines={1}
-                                >
-                                  {d.campaignTitle}
-                                </Text>
-                                <View
-                                  style={[
-                                    styles.statusPill,
-                                    { backgroundColor: st.bg },
-                                  ]}
-                                >
-                                  <Text
-                                    style={[
-                                      styles.statusPillText,
-                                      { color: st.text },
-                                    ]}
-                                  >
-                                    {st.label}
-                                  </Text>
-                                </View>
-                              </View>
-                              <Text style={styles.donationAmount}>
-                                {formatIdrDisplay(d.grossIdr)}
-                              </Text>
-                              <Text style={styles.donationMeta}>
-                                {d.orderId}
-                                {d.receiptNumber
-                                  ? ` · Bukti: ${d.receiptNumber}`
-                                  : ''}
-                              </Text>
-                              {d.status === 'PENDING' && (
-                                <View style={styles.resumeQrisChip}>
-                                  <Ionicons
-                                    name="qr-code"
-                                    size={13}
-                                    color={mobileTheme.primary}
-                                  />
-                                  <Text style={styles.resumeQrisText}>
-                                    Ketuk untuk buka QRIS &amp; cek mutasi →
-                                  </Text>
-                                </View>
-                              )}
-                            </SpringPressable>
-                          );
-                        })}
-                      </View>
-                    )}
-                  </View>
-
-                  <LiquidGlassButton
-                    title="Keluar dari Akun"
-                    variant="danger"
-                    leftIcon="log-out-outline"
-                    onPress={async () => {
-                      await mobileAuthApi.logout();
-                      setUser(null);
-                      setMyDonations([]);
-                      showToast('Anda telah keluar dari akun.');
-                    }}
-                  />
-                </>
-              ) : (
-                /* TAMPILAN TAMU BERSIH — TOMBOL MASUK & DAFTAR MEMBUKA HALAMAN TERSENDIRI */
-                <View style={styles.glassCard}>
-                  <View style={styles.guestHero}>
-                    <View style={styles.guestAvatarIcon}>
-                      <Ionicons
-                        name="person-circle-outline"
-                        size={42}
-                        color="#a7f3d0"
-                      />
-                    </View>
-                    <Text style={styles.guestTitle}>
-                      Masuk atau Daftar Akun
-                    </Text>
-                    <Text style={styles.guestSub}>
-                      Kelola riwayat sedekah, unduh bukti resmi, dan ajukan
-                      kampanye bantuan dari satu akun terverifikasi.
-                    </Text>
-                    <View style={{ width: '100%', gap: 10, marginTop: 16 }}>
-                      <LiquidGlassButton
-                        title="Masuk ke Akun"
-                        variant="heroLight"
-                        leftIcon="log-in-outline"
-                        rightIcon="arrow-forward"
-                        onPress={() => setAuthScreen('login')}
-                      />
-                      <LiquidGlassButton
-                        title="Daftar Akun Baru (Gratis)"
-                        variant="heroGlass"
-                        leftIcon="person-add-outline"
-                        onPress={() => setAuthScreen('register')}
-                      />
-                    </View>
-                  </View>
-
-                  <View style={{ gap: 10, marginTop: 16 }}>
-                    {[
-                      {
-                        icon: 'receipt-outline' as const,
-                        title: 'Bukti Donasi Otomatis',
-                        sub: 'Riwayat sedekah & nomor bukti resmi tersimpan rapi.',
-                      },
-                      {
-                        icon: 'heart-outline' as const,
-                        title: 'Ajukan Kampanye Warga',
-                        sub: 'Draf tersinkronisasi antara HP dan Web.',
-                      },
-                      {
-                        icon: 'lock-closed-outline' as const,
-                        title: 'Keamanan & Privasi Penuh',
-                        sub: 'Verifikasi OTP email & opsi Hamba Allah.',
-                      },
-                    ].map((b) => (
-                      <View key={b.title} style={styles.benefitRow}>
-                        <View style={styles.benefitIcon}>
-                          <Ionicons
-                            name={b.icon}
-                            size={18}
-                            color={mobileTheme.primary}
-                          />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.benefitTitle}>{b.title}</Text>
-                          <Text style={styles.benefitSub}>{b.sub}</Text>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              )}
-            </View>
+            <AccountTab
+              user={user}
+              donations={myDonations}
+              onOpenAuth={(mode) => setAuthScreen(mode)}
+              onRefreshDonations={() => void loadMyDonations()}
+              onSelectDonation={(d) => openDonationPayment(d)}
+              onNavigateExplore={() => switchTab('explore')}
+              onNavigateCampaigns={() => switchTab('my-campaigns')}
+              onUserUpdated={(updated, message) => {
+                setUser(updated);
+                showToast(message);
+              }}
+              onLogout={async () => {
+                await mobileAuthApi.logout();
+                setUser(null);
+                setMyDonations([]);
+                showToast('Anda telah keluar dari akun.');
+              }}
+            />
           )}
         </Animated.View>
       </Animated.ScrollView>
@@ -949,9 +748,14 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 999,
+    overflow: 'hidden',
     backgroundColor: mobileTheme.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  avatarCircleImg: {
+    width: 22,
+    height: 22,
   },
   avatarInitial: {
     color: '#ffffff',

@@ -21,6 +21,7 @@ import {
   type RegisterResponseDto,
   type ResendVerificationInput,
   type ResetPasswordInput,
+  type UpdateProfileInput,
   type UserAuthResponseDto,
   type UserProfileDto,
   type VerifyEmailInput,
@@ -30,6 +31,14 @@ import { APP_CONFIG } from '../config/app-config.module';
 import type { AppConfig } from '../config/env';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../mail/mail.service';
+import {
+  FileInspectionError,
+  inspectUploadedFile,
+} from '../storage/file-inspector.util';
+import {
+  ObjectStorageService,
+  resolvePublicMediaUrl,
+} from '../storage/object-storage.service';
 import {
   generateOpaqueToken,
   hashPasswordArgon2id,
@@ -67,6 +76,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly mailService: MailService,
     private readonly auditService: AuditService,
+    private readonly objectStorageService: ObjectStorageService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -834,6 +844,124 @@ export class AuthService {
         message: 'Akun tidak ditemukan',
       });
     }
+    return this.toUserProfile(user);
+  }
+
+  async updateProfile(
+    userId: string,
+    input: UpdateProfileInput,
+    requestId: string,
+  ): Promise<UserProfileDto> {
+    const user = await this.userModel.findById(userId);
+    if (!user || user.status !== 'ACTIVE') {
+      throw new UnauthorizedException({
+        code: 'USER_NOT_FOUND',
+        message: 'Akun tidak ditemukan atau tidak aktif',
+      });
+    }
+
+    const previousAvatar = user.avatarUrl;
+    if (input.displayName !== undefined) {
+      user.displayName = input.displayName.trim();
+    }
+    if (input.avatarUrl !== undefined) {
+      user.avatarUrl = input.avatarUrl ? input.avatarUrl.trim() : null;
+    }
+    await user.save();
+
+    if (
+      input.avatarUrl === null &&
+      previousAvatar &&
+      previousAvatar.includes('/avatars/')
+    ) {
+      await this.objectStorageService
+        .deletePublicDerivative(previousAvatar)
+        .catch(() => undefined);
+    }
+
+    await this.auditService.record({
+      actorId: userId,
+      actorType: 'USER',
+      actorRoles: user.roles,
+      action: 'USER_PROFILE_UPDATED',
+      resourceType: 'user',
+      resourceId: userId,
+      outcome: 'SUCCESS',
+      changes: {
+        updatedDisplayName: input.displayName !== undefined,
+        updatedAvatarUrl: input.avatarUrl !== undefined,
+      },
+      requestId,
+    });
+
+    return this.toUserProfile(user);
+  }
+
+  async uploadProfileAvatar(
+    userId: string,
+    params: { buffer: Buffer; mimeType: string; fileName: string },
+    requestId: string,
+  ): Promise<UserProfileDto> {
+    const user = await this.userModel.findById(userId);
+    if (!user || user.status !== 'ACTIVE') {
+      throw new UnauthorizedException({
+        code: 'USER_NOT_FOUND',
+        message: 'Akun tidak ditemukan atau tidak aktif',
+      });
+    }
+
+    let inspected;
+    try {
+      inspected = inspectUploadedFile({
+        buffer: params.buffer,
+        fileName: params.fileName,
+        declaredMimeType: params.mimeType,
+        isPublicPhoto: true,
+      });
+    } catch (err) {
+      if (err instanceof FileInspectionError) {
+        throw new BadRequestException({
+          code: err.code,
+          message: err.message,
+        });
+      }
+      throw err;
+    }
+
+    const ext = inspected.detectedMimeType === 'image/png' ? 'png' : 'jpg';
+    const objectKey = `approved/avatars/${userId}-${crypto.randomUUID()}.${ext}`;
+    const storedKeyOrUrl = await this.objectStorageService.putPublicDerivative(
+      objectKey,
+      inspected.cleanedBuffer,
+      inspected.detectedMimeType,
+    );
+    const resolvedUrl = resolvePublicMediaUrl(storedKeyOrUrl);
+
+    const previousAvatar = user.avatarUrl;
+    user.avatarUrl = resolvedUrl;
+    await user.save();
+
+    if (
+      previousAvatar &&
+      previousAvatar !== resolvedUrl &&
+      previousAvatar.includes('/avatars/')
+    ) {
+      await this.objectStorageService
+        .deletePublicDerivative(previousAvatar)
+        .catch(() => undefined);
+    }
+
+    await this.auditService.record({
+      actorId: userId,
+      actorType: 'USER',
+      actorRoles: user.roles,
+      action: 'USER_AVATAR_UPDATED',
+      resourceType: 'user',
+      resourceId: userId,
+      outcome: 'SUCCESS',
+      requestId,
+    });
+
     return this.toUserProfile(user);
   }
 

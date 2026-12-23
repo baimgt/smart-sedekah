@@ -267,9 +267,11 @@ export class ObjectStorageService {
     if (this.cloudinaryService.isConfigured) {
       const folderSuffix = safeKey.startsWith('approved/usage/')
         ? 'usage-reports'
-        : 'campaigns';
+        : safeKey.startsWith('approved/avatars/')
+          ? 'avatars'
+          : 'campaigns';
       const withoutPrefix = safeKey
-        .replace(/^approved\/(usage\/)?/, '')
+        .replace(/^approved\/(usage\/|avatars\/)?/, '')
         .replace(/\.[a-zA-Z0-9]+$/, '');
       const publicId = withoutPrefix.replace(/\//g, '_');
       const uploaded = await this.cloudinaryService.uploadPublicImage({

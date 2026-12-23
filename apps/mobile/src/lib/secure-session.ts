@@ -108,6 +108,47 @@ export const mobileAuthApi = {
       body: JSON.stringify({ email }),
     }),
   me: () => mobileRequest<UserProfileDto>('/auth/me', {}, true),
+  updateProfile: (payload: {
+    displayName?: string;
+    avatarUrl?: string | null;
+  }) =>
+    mobileRequest<UserProfileDto>(
+      '/auth/me',
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+      true,
+    ),
+  uploadAvatar: async (params: {
+    uri: string;
+    fileName: string;
+    mimeType: string;
+  }): Promise<UserProfileDto> => {
+    const fileRes = await fetch(params.uri);
+    const blob = await fileRes.blob();
+    const token = await getAccessToken();
+
+    const res = await fetch(`${API_BASE}/auth/me/avatar`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': params.mimeType,
+        'X-Client-Platform': 'mobile',
+        'X-File-Name': encodeURIComponent(params.fileName),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: blob,
+    });
+    const data = (await res.json().catch(() => ({}))) as
+      | UserProfileDto
+      | ApiErrorResponse;
+    if (!res.ok) {
+      throw new Error(
+        (data as ApiErrorResponse).message || 'Gagal mengunggah foto profil',
+      );
+    }
+    return data as UserProfileDto;
+  },
   logout: async () => {
     const refreshToken = await getRefreshToken();
     await mobileRequest(
